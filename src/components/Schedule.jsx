@@ -38,7 +38,6 @@ addEarly(2025, 11, 19); // Dec 19
 addEarly(2026, 1, 12);  // Feb 12
 addEarly(2026, 2, 13);  // Mar 13
 addOff(2026, 3, 3);     // Apr 3 - Student/Staff Holiday
-addEarly(2026, 4, 15);  // May 15
 addEarly(2026, 4, 22);  // May 22 (last day)
 
 // Summer 2026 (May 23 – Aug 11)
