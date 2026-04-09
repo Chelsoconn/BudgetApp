@@ -287,7 +287,7 @@ export default function Playground({ playgrounds, setPlaygrounds, mainBills, mai
 
   const createPlayground = (name) => {
     if (playgrounds.length >= 5) return;
-    const id = Date.now().toString(36);
+    const id = (Date.now() + Math.random()).toString(36);
     const pg = {
       id,
       name: name || `Scenario ${playgrounds.length + 1}`,

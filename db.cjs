@@ -760,6 +760,7 @@ async function withTransaction(fn) {
 
 async function saveBills(bills) {
   await withTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(1002)');
     await client.query('DELETE FROM bills');
     for (let i = 0; i < bills.length; i++) {
       const b = bills[i];
@@ -771,6 +772,7 @@ async function saveBills(bills) {
 
 async function saveDebts(debts) {
   await withTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(1003)');
     await client.query('DELETE FROM debts');
     const types = { vehicles: 'vehicle', studentLoans: 'student_loan', creditCards: 'credit_card', medicalDebt: 'medical' };
     for (const [key, type] of Object.entries(types)) {
@@ -855,6 +857,7 @@ async function saveDashNote(note) {
 
 async function saveSitterCoverage(coverage) {
   await withTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(1004)');
     await client.query('DELETE FROM sitter_days');
     for (const [dateKey, val] of Object.entries(coverage)) {
       const covered = typeof val === 'boolean' ? val : val?.covered ?? false;
@@ -866,6 +869,7 @@ async function saveSitterCoverage(coverage) {
 
 async function saveBizExpenses(biz) {
   await withTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(1005)');
     await client.query('DELETE FROM biz_expenses');
     await client.query('DELETE FROM biz_categories');
     for (const cat of (biz.categories || [])) {
@@ -888,6 +892,7 @@ async function loadPlaygrounds() {
 
 async function savePlaygrounds(playgrounds) {
   await withTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(1006)');
     await client.query('DELETE FROM playgrounds');
     for (const pg of (playgrounds || [])) {
       const { id, name, createdAt, ...data } = pg;
@@ -1000,8 +1005,8 @@ async function undo(dataKey) {
 
   // Skip next pushHistory for this key (the frontend will re-save the restored data)
   skipHistoryKeys.add(dataKey);
-  // Auto-clear after 5 seconds in case the save never comes
-  setTimeout(() => skipHistoryKeys.delete(dataKey), 5000);
+  // Auto-clear after 15 seconds in case the save never comes
+  setTimeout(() => skipHistoryKeys.delete(dataKey), 15000);
 
   return snapshot;
 }

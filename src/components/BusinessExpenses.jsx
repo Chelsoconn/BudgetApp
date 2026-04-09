@@ -56,7 +56,7 @@ export default function BusinessExpenses({ bizExpenses, setBizExpenses }) {
   const addItem = () => {
     if (!newItem.description || !newItem.amount) return;
     const item = {
-      id: Date.now(),
+      id: Date.now() + Math.random(),
       description: newItem.description,
       amount: parseFloat(newItem.amount),
       category: newItem.category,
