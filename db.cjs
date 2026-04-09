@@ -51,9 +51,15 @@ async function initDb() {
       carryover_override NUMERIC(12,2),
       income_override NUMERIC(12,2),
       expenses_override NUMERIC(12,2),
-      sort_order INT DEFAULT 0
+      sort_order INT DEFAULT 0,
+      UNIQUE(app_id)
     )
   `);
+
+  // Add unique constraint if missing (for existing DBs)
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS months_app_id_unique ON months (app_id)
+  `).catch(() => {});
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS paycheck_templates (
@@ -789,6 +795,9 @@ async function getOrCreateTemplate(clientOrPool, person, payType, tmplMap) {
 
 async function saveMonths(months) {
   await withTransaction(async (client) => {
+    // Advisory lock prevents concurrent saveMonths from interleaving
+    await client.query('SELECT pg_advisory_xact_lock(1001)');
+
     // Build template lookup: person+pay_type -> template_id
     const { rows: tmplRows } = await client.query('SELECT id, person, pay_type FROM paycheck_templates');
     const tmplMap = {};

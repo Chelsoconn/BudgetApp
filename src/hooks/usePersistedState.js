@@ -30,6 +30,7 @@ export function usePersistedState(key, defaultValue) {
   const ready = useRef(false);
   const hasLoaded = useRef(false);
   const pendingRef = useRef(false);
+  const skipInitialSave = useRef(true);
   const stateRef = useRef(state);
   stateRef.current = state;
   const keyRef = useRef(key);
@@ -60,6 +61,12 @@ export function usePersistedState(key, defaultValue) {
   // On change: save to DB after debounce (DB is the only persistent store)
   useEffect(() => {
     if (!ready.current) return;
+
+    // Skip the save triggered by the initial setState from DB load
+    if (skipInitialSave.current) {
+      skipInitialSave.current = false;
+      return;
+    }
 
     pendingRef.current = true;
     if (debounceRef.current) clearTimeout(debounceRef.current);
