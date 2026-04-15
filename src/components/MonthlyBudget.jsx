@@ -123,13 +123,12 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
       .filter(b => safeZoneBillNames.includes(b.name) && !paidBills.has(b.id))
       .reduce((s, b) => s + (billOverrides[b.id] ?? b.amount), 0);
 
-    // CC from next month
-    const ccBill = bills.find(b => b.name === 'CC');
-    const nextMonthCC = ccBill && !nextMonthPaidBills.has(ccBill.id)
-      ? (nextMonthBillOverrides[ccBill.id] ?? ccBill.amount)
-      : 0;
+    // CC and Mortgage from next month
+    const nextMonthBillTotal = bills
+      .filter(b => (b.name === 'CC' || b.name === 'Mortgage') && !nextMonthPaidBills.has(b.id))
+      .reduce((s, b) => s + (nextMonthBillOverrides[b.id] ?? b.amount), 0);
 
-    return Math.round((bankBalance + remainingChecks + firstBrandonNextMonth - amexOwed - unpaidBillsTotal - nextMonthCC) * 100) / 100;
+    return Math.round((bankBalance + remainingChecks + firstBrandonNextMonth - amexOwed - unpaidBillsTotal - nextMonthBillTotal) * 100) / 100;
   })();
 
   // Persist computed safe zone to DB
