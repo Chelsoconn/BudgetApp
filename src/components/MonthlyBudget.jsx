@@ -307,7 +307,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
                 updateMonth({ safeZone: val });
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
-              style={{ width: '100%' }}
+              style={{ width: '100%', border: (month.safeZone != null && month.safeZone !== 0) ? `2px solid ${month.safeZone >= 0 ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)'}` : undefined }}
               placeholder="0"
             />
           </div>
