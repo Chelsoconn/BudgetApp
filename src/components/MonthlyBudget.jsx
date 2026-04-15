@@ -52,15 +52,13 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const [bankInput, setBankInput] = useState(String(month?.bankBalance ?? ''));
   const [amexInput, setAmexInput] = useState(String(month?.amexBalance ?? ''));
   const [amexOwedInput, setAmexOwedInput] = useState(String(month?.amexOwed ?? ''));
-  const [safeZoneInput, setSafeZoneInput] = useState(String(month?.safeZone ?? ''));
 
   // Sync bank/amex inputs when switching months or when data changes (undo)
   useEffect(() => {
     setBankInput(String(month?.bankBalance ?? ''));
     setAmexInput(String(month?.amexBalance ?? ''));
     setAmexOwedInput(String(month?.amexOwed ?? ''));
-    setSafeZoneInput(String(month?.safeZone ?? ''));
-  }, [selectedIdx, month?.bankBalance, month?.amexBalance, month?.amexOwed, month?.safeZone]);
+  }, [selectedIdx, month?.bankBalance, month?.amexBalance, month?.amexOwed]);
 
   const updateMonth = (updates) => {
     setMonths(months.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
@@ -94,6 +92,52 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   };
 
   const billAmount = (bill) => billOverrides[bill.id] ?? bill.amount;
+
+  // Safe Zone calculation
+  const safeZoneBillNames = ['Mortgage', 'CC', 'Brinkley Payment', 'Phones', 'Student Loans', 'Truck', 'Boat', 'Water', 'Trash'];
+  const nextMonth = selectedIdx < months.length - 1 ? months[selectedIdx + 1] : null;
+  const nextMonthPaidBills = new Set(nextMonth?.paidBills ?? []);
+  const nextMonthBillOverrides = nextMonth?.billOverrides ?? {};
+
+  const computedSafeZone = (() => {
+    const amexOwed = month.amexOwed ?? 0;
+    if (!amexOwed) return null; // only calculate when amexOwed is entered
+
+    const today = new Date().toISOString().slice(0, 10);
+    // Remaining paychecks this month (date >= today)
+    const remainingChecks = month.paychecks
+      .filter(p => p.date >= today)
+      .reduce((s, p) => s + p.amount, 0);
+
+    // First Brandon check of next month
+    let firstBrandonNextMonth = 0;
+    if (nextMonth) {
+      const brandonNext = nextMonth.paychecks
+        .filter(p => p.person === 'Brandon' || !p.person)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      if (brandonNext.length > 0) firstBrandonNextMonth = brandonNext[0].amount;
+    }
+
+    // Unpaid safe-zone bills from current month
+    const unpaidBillsTotal = bills
+      .filter(b => safeZoneBillNames.includes(b.name) && !paidBills.has(b.id))
+      .reduce((s, b) => s + (billOverrides[b.id] ?? b.amount), 0);
+
+    // CC from next month
+    const ccBill = bills.find(b => b.name === 'CC');
+    const nextMonthCC = ccBill && !nextMonthPaidBills.has(ccBill.id)
+      ? (nextMonthBillOverrides[ccBill.id] ?? ccBill.amount)
+      : 0;
+
+    return Math.round((bankBalance + remainingChecks + firstBrandonNextMonth - amexOwed - unpaidBillsTotal - nextMonthCC) * 100) / 100;
+  })();
+
+  // Persist computed safe zone to DB
+  useEffect(() => {
+    if (computedSafeZone !== null && computedSafeZone !== month.safeZone) {
+      updateMonth({ safeZone: computedSafeZone });
+    }
+  }, [computedSafeZone]);
 
   const [billsExpanded, setBillsExpanded] = useState(false);
 
@@ -293,25 +337,24 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
           </div>
           <div className="text-xs text-muted mt-1">amount due on the 7th of next month</div>
         </div>
-        <div style={{ marginTop: 12 }}>
-          <div className="form-label mb-1" style={{ display: 'block' }}>Safe Zone</div>
-          <div className="flex items-center gap-2">
-            <span className="text-muted">$</span>
-            <input
-              type="text"
-              value={safeZoneInput}
-              onChange={(e) => setSafeZoneInput(e.target.value)}
-              onBlur={() => {
-                const val = evalMath(safeZoneInput);
-                setSafeZoneInput(val !== undefined ? String(val) : '');
-                updateMonth({ safeZone: val });
+        {computedSafeZone !== null && (
+          <div style={{ marginTop: 12 }}>
+            <div className="form-label mb-1" style={{ display: 'block' }}>Safe Zone</div>
+            <div
+              style={{
+                padding: '8px 12px',
+                borderRadius: 6,
+                border: `2px solid ${computedSafeZone >= 0 ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)'}`,
+                background: 'var(--bg-card, #1a1a2e)',
+                fontWeight: 'bold',
+                fontSize: '1.1em',
+                color: computedSafeZone >= 0 ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)',
               }}
-              onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
-              style={{ width: '100%', border: (month.safeZone != null && month.safeZone !== 0) ? `2px solid ${month.safeZone >= 0 ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)'}` : undefined }}
-              placeholder="0"
-            />
+            >
+              {fmt(computedSafeZone)}
+            </div>
           </div>
-        </div>
+        )}
         {(bankBalance > 0 || amexBalance > 0) && (
           <div className="divider" style={{ margin: '12px 0' }} />
         )}
