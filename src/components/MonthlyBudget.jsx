@@ -99,17 +99,15 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const nextMonthPaidBills = new Set(nextMonth?.paidBills ?? []);
   const nextMonthBillOverrides = nextMonth?.billOverrides ?? {};
 
-  const computedSafeZone = (() => {
+  const safeZoneBreakdown = (() => {
     const amexOwed = month.amexOwed ?? 0;
-    if (!amexOwed) return null; // only calculate when amexOwed is entered
+    if (!amexOwed) return null;
 
     const today = new Date().toISOString().slice(0, 10);
-    // Remaining paychecks this month (date >= today)
     const remainingChecks = month.paychecks
       .filter(p => p.date >= today)
       .reduce((s, p) => s + p.amount, 0);
 
-    // First Brandon check of next month
     let firstBrandonNextMonth = 0;
     if (nextMonth) {
       const brandonNext = nextMonth.paychecks
@@ -118,18 +116,31 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
       if (brandonNext.length > 0) firstBrandonNextMonth = brandonNext[0].amount;
     }
 
-    // Unpaid safe-zone bills from current month
-    const unpaidBillsTotal = bills
-      .filter(b => safeZoneBillNames.includes(b.name) && !paidBills.has(b.id))
+    const unpaidSafeZoneBills = bills
+      .filter(b => safeZoneBillNames.includes(b.name) && !paidBills.has(b.id));
+    const unpaidBillsTotal = unpaidSafeZoneBills
       .reduce((s, b) => s + (billOverrides[b.id] ?? b.amount), 0);
 
-    // CC and Gas from next month
-    const nextMonthBillTotal = bills
-      .filter(b => (b.name === 'CC' || b.name === 'Gas') && !nextMonthPaidBills.has(b.id))
+    const nextMonthBills = bills
+      .filter(b => (b.name === 'CC' || b.name === 'Gas') && !nextMonthPaidBills.has(b.id));
+    const nextMonthBillTotal = nextMonthBills
       .reduce((s, b) => s + (nextMonthBillOverrides[b.id] ?? b.amount), 0);
 
-    return Math.round((bankBalance + remainingChecks + firstBrandonNextMonth - amexOwed - unpaidBillsTotal - nextMonthBillTotal) * 100) / 100;
+    const total = Math.round((bankBalance + remainingChecks + firstBrandonNextMonth - amexOwed - unpaidBillsTotal - nextMonthBillTotal) * 100) / 100;
+
+    return {
+      bankBalance,
+      remainingChecks,
+      firstBrandonNextMonth,
+      amexOwed,
+      unpaidSafeZoneBills: unpaidSafeZoneBills.map(b => ({ name: b.name, amount: billOverrides[b.id] ?? b.amount })),
+      unpaidBillsTotal,
+      nextMonthBills: nextMonthBills.map(b => ({ name: b.name, amount: nextMonthBillOverrides[b.id] ?? b.amount })),
+      nextMonthBillTotal,
+      total,
+    };
   })();
+  const computedSafeZone = safeZoneBreakdown?.total ?? null;
 
   // Persist computed safe zone to DB
   useEffect(() => {
@@ -351,6 +362,18 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
               }}
             >
               {fmt(computedSafeZone)}
+            </div>
+            <div className="text-xs text-muted mt-2" style={{ lineHeight: 1.8 }}>
+              <div className="flex justify-between"><span>Bank balance</span><span>{fmt(safeZoneBreakdown.bankBalance)}</span></div>
+              <div className="flex justify-between"><span>+ Remaining checks (this month)</span><span className="text-green">{fmt(safeZoneBreakdown.remainingChecks)}</span></div>
+              <div className="flex justify-between"><span>+ 1st Brandon check (next month)</span><span className="text-green">{fmt(safeZoneBreakdown.firstBrandonNextMonth)}</span></div>
+              <div className="flex justify-between"><span>− AMEX Owed</span><span className="text-red">{fmt(safeZoneBreakdown.amexOwed)}</span></div>
+              {safeZoneBreakdown.unpaidSafeZoneBills.map((b, i) => (
+                <div key={i} className="flex justify-between"><span>− {b.name}</span><span className="text-red">{fmt(b.amount)}</span></div>
+              ))}
+              {safeZoneBreakdown.nextMonthBills.map((b, i) => (
+                <div key={`next-${i}`} className="flex justify-between"><span>− {b.name} (next mo)</span><span className="text-red">{fmt(b.amount)}</span></div>
+              ))}
             </div>
           </div>
         )}
