@@ -103,9 +103,8 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
     const amexOwed = month.amexOwed ?? 0;
     if (!amexOwed) return null;
 
-    const today = new Date().toISOString().slice(0, 10);
+    // All paychecks still in the month are "remaining" (user deletes them as received)
     const remainingChecks = month.paychecks
-      .filter(p => p.date >= today)
       .reduce((s, p) => s + p.amount, 0);
 
     let firstBrandonNextMonth = 0;
