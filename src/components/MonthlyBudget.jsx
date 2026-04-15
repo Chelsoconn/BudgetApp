@@ -362,18 +362,6 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
             >
               {fmt(computedSafeZone)}
             </div>
-            <div className="text-xs text-muted mt-2" style={{ lineHeight: 1.8 }}>
-              <div className="flex justify-between"><span>Bank balance</span><span>{fmt(safeZoneBreakdown.bankBalance)}</span></div>
-              <div className="flex justify-between"><span>+ Remaining checks (this month)</span><span className="text-green">{fmt(safeZoneBreakdown.remainingChecks)}</span></div>
-              <div className="flex justify-between"><span>+ 1st Brandon check (next month)</span><span className="text-green">{fmt(safeZoneBreakdown.firstBrandonNextMonth)}</span></div>
-              <div className="flex justify-between"><span>− AMEX Owed</span><span className="text-red">{fmt(safeZoneBreakdown.amexOwed)}</span></div>
-              {safeZoneBreakdown.unpaidSafeZoneBills.map((b, i) => (
-                <div key={i} className="flex justify-between"><span>− {b.name}</span><span className="text-red">{fmt(b.amount)}</span></div>
-              ))}
-              {safeZoneBreakdown.nextMonthBills.map((b, i) => (
-                <div key={`next-${i}`} className="flex justify-between"><span>− {b.name} (next mo)</span><span className="text-red">{fmt(b.amount)}</span></div>
-              ))}
-            </div>
           </div>
         )}
         {(bankBalance > 0 || amexBalance > 0) && (
