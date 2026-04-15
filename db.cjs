@@ -48,6 +48,8 @@ async function initDb() {
       notes TEXT DEFAULT '',
       bank_balance NUMERIC(12,2),
       amex_balance NUMERIC(12,2),
+      amex_owed NUMERIC(12,2),
+      safe_zone NUMERIC(12,2),
       carryover_override NUMERIC(12,2),
       income_override NUMERIC(12,2),
       expenses_override NUMERIC(12,2),
@@ -60,6 +62,10 @@ async function initDb() {
   await pool.query(`
     CREATE UNIQUE INDEX IF NOT EXISTS months_app_id_unique ON months (app_id)
   `).catch(() => {});
+
+  // Add new columns for existing DBs
+  await pool.query(`ALTER TABLE months ADD COLUMN IF NOT EXISTS amex_owed NUMERIC(12,2)`).catch(() => {});
+  await pool.query(`ALTER TABLE months ADD COLUMN IF NOT EXISTS safe_zone NUMERIC(12,2)`).catch(() => {});
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS paycheck_templates (
@@ -572,9 +578,10 @@ async function migrateIfNeeded() {
     for (let i = 0; i < data.budget_months.length; i++) {
       const m = data.budget_months[i];
       const { rows: [inserted] } = await pool.query(
-        `INSERT INTO months (app_id, name, year, notes, bank_balance, amex_balance, carryover_override, income_override, expenses_override, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+        `INSERT INTO months (app_id, name, year, notes, bank_balance, amex_balance, amex_owed, safe_zone, carryover_override, income_override, expenses_override, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
         [m.id, m.name, m.year, m.notes || '', m.bankBalance ?? null, m.amexBalance ?? null,
+         m.amexOwed ?? null, m.safeZone ?? null,
          m.carryoverOverride ?? null, m.incomeOverride ?? null, m.expensesOverride ?? null, i]
       );
       const mid = inserted.id;
@@ -699,6 +706,8 @@ async function loadMonths() {
     };
     if (m.bank_balance !== null) month.bankBalance = Number(m.bank_balance);
     if (m.amex_balance !== null) month.amexBalance = Number(m.amex_balance);
+    if (m.amex_owed !== null) month.amexOwed = Number(m.amex_owed);
+    if (m.safe_zone !== null) month.safeZone = Number(m.safe_zone);
     if (m.carryover_override !== null) month.carryoverOverride = Number(m.carryover_override);
     if (m.income_override !== null) month.incomeOverride = Number(m.income_override);
     if (m.expenses_override !== null) month.expensesOverride = Number(m.expenses_override);
@@ -810,9 +819,10 @@ async function saveMonths(months) {
     for (let i = 0; i < months.length; i++) {
       const m = months[i];
       const { rows: [inserted] } = await client.query(
-        `INSERT INTO months (app_id, name, year, notes, bank_balance, amex_balance, carryover_override, income_override, expenses_override, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+        `INSERT INTO months (app_id, name, year, notes, bank_balance, amex_balance, amex_owed, safe_zone, carryover_override, income_override, expenses_override, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
         [m.id, m.name, m.year, m.notes || '', m.bankBalance ?? null, m.amexBalance ?? null,
+         m.amexOwed ?? null, m.safeZone ?? null,
          m.carryoverOverride ?? null, m.incomeOverride ?? null, m.expensesOverride ?? null, i]
       );
       const mid = inserted.id;

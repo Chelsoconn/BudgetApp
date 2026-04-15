@@ -52,13 +52,15 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const [bankInput, setBankInput] = useState(String(month?.bankBalance ?? ''));
   const [amexInput, setAmexInput] = useState(String(month?.amexBalance ?? ''));
   const [amexOwedInput, setAmexOwedInput] = useState(String(month?.amexOwed ?? ''));
+  const [safeZoneInput, setSafeZoneInput] = useState(String(month?.safeZone ?? ''));
 
   // Sync bank/amex inputs when switching months or when data changes (undo)
   useEffect(() => {
     setBankInput(String(month?.bankBalance ?? ''));
     setAmexInput(String(month?.amexBalance ?? ''));
     setAmexOwedInput(String(month?.amexOwed ?? ''));
-  }, [selectedIdx, month?.bankBalance, month?.amexBalance, month?.amexOwed]);
+    setSafeZoneInput(String(month?.safeZone ?? ''));
+  }, [selectedIdx, month?.bankBalance, month?.amexBalance, month?.amexOwed, month?.safeZone]);
 
   const updateMonth = (updates) => {
     setMonths(months.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
@@ -290,6 +292,25 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
             />
           </div>
           <div className="text-xs text-muted mt-1">amount due on the 7th of next month</div>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <div className="form-label mb-1" style={{ display: 'block' }}>Safe Zone</div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted">$</span>
+            <input
+              type="text"
+              value={safeZoneInput}
+              onChange={(e) => setSafeZoneInput(e.target.value)}
+              onBlur={() => {
+                const val = evalMath(safeZoneInput);
+                setSafeZoneInput(val !== undefined ? String(val) : '');
+                updateMonth({ safeZone: val });
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
+              style={{ width: '100%' }}
+              placeholder="0"
+            />
+          </div>
         </div>
         {(bankBalance > 0 || amexBalance > 0) && (
           <div className="divider" style={{ margin: '12px 0' }} />
