@@ -51,12 +51,14 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const month = months[selectedIdx];
   const [bankInput, setBankInput] = useState(String(month?.bankBalance ?? ''));
   const [amexInput, setAmexInput] = useState(String(month?.amexBalance ?? ''));
+  const [amexOwedInput, setAmexOwedInput] = useState(String(month?.amexOwed ?? ''));
 
   // Sync bank/amex inputs when switching months or when data changes (undo)
   useEffect(() => {
     setBankInput(String(month?.bankBalance ?? ''));
     setAmexInput(String(month?.amexBalance ?? ''));
-  }, [selectedIdx, month?.bankBalance, month?.amexBalance]);
+    setAmexOwedInput(String(month?.amexOwed ?? ''));
+  }, [selectedIdx, month?.bankBalance, month?.amexBalance, month?.amexOwed]);
 
   const updateMonth = (updates) => {
     setMonths(months.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
@@ -268,6 +270,26 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
             </div>
             <div className="text-xs text-red mt-1">− subtracted from available funds</div>
           </div>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <div className="form-label mb-1" style={{ display: 'block' }}>AMEX Owed (due 7th)</div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted">$</span>
+            <input
+              type="text"
+              value={amexOwedInput}
+              onChange={(e) => setAmexOwedInput(e.target.value)}
+              onBlur={() => {
+                const val = evalMath(amexOwedInput);
+                setAmexOwedInput(val !== undefined ? String(val) : '');
+                updateMonth({ amexOwed: val });
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
+              style={{ width: '100%' }}
+              placeholder="0"
+            />
+          </div>
+          <div className="text-xs text-muted mt-1">amount due on the 7th of next month</div>
         </div>
         {(bankBalance > 0 || amexBalance > 0) && (
           <div className="divider" style={{ margin: '12px 0' }} />
@@ -727,6 +749,20 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
               className="editable-amount"
               value={month.amexBalance ?? ''}
               onChange={(e) => updateMonth({ amexBalance: e.target.value === '' ? undefined : parseFloat(e.target.value) || 0 })}
+              style={{ width: 100 }}
+            />
+          </div>
+        )}
+
+        {/* AMEX Owed */}
+        {(month.amexOwed !== undefined && month.amexOwed !== null) && (
+          <div className="summary-row">
+            <span className="text-muted">AMEX Owed (7th)</span>
+            <input
+              type="number"
+              className="editable-amount"
+              value={month.amexOwed ?? ''}
+              onChange={(e) => updateMonth({ amexOwed: e.target.value === '' ? undefined : parseFloat(e.target.value) || 0 })}
               style={{ width: 100 }}
             />
           </div>
