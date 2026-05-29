@@ -3,7 +3,26 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 const DEBOUNCE_MS = 400;
 const MAX_RETRIES = 2;
 
-// Save to DB with retry
+// Global save-status tracking for UI indicator
+const saveListeners = new Set();
+let globalSaveCount = 0;
+
+function notifySaveStatus(delta) {
+  globalSaveCount += delta;
+  saveListeners.forEach(fn => fn(globalSaveCount));
+}
+
+export function useSaveStatus() {
+  const [pending, setPending] = useState(globalSaveCount > 0);
+  useEffect(() => {
+    const listener = (count) => setPending(count > 0);
+    saveListeners.add(listener);
+    return () => saveListeners.delete(listener);
+  }, []);
+  return pending;
+}
+
+// Save to DB with retry — returns true on success, false on failure
 async function saveToDb(key, value) {
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
@@ -12,13 +31,16 @@ async function saveToDb(key, value) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(value),
       });
-      if (res.ok) return;
+      if (res.ok) return true;
+      console.warn(`Save ${key} attempt ${attempt + 1} failed: HTTP ${res.status}`);
       if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
-    } catch {
+    } catch (err) {
+      console.warn(`Save ${key} attempt ${attempt + 1} error:`, err);
       if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
     }
   }
   console.error(`Failed to save ${key} after ${MAX_RETRIES + 1} attempts`);
+  return false;
 }
 
 export function usePersistedState(key, defaultValue) {
@@ -69,18 +91,37 @@ export function usePersistedState(key, defaultValue) {
     }
 
     pendingRef.current = true;
+    notifySaveStatus(1);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      saveToDb(key, state).then(() => { pendingRef.current = false; });
+      // Use stateRef to always save the latest value, not a stale closure
+      saveToDb(key, stateRef.current).then((ok) => {
+        pendingRef.current = false;
+        notifySaveStatus(-1);
+        if (!ok) {
+          console.error(`SAVE FAILED for ${key} — data may be lost`);
+        }
+      });
     }, DEBOUNCE_MS);
 
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+        // Don't clear pendingRef here — the save is still needed,
+        // it will be picked up by the flush on unload/visibilitychange
+      }
+    };
   }, [key, state]);
 
   // Flush pending saves on tab close, hide, or navigate away
   useEffect(() => {
     const flush = () => {
       if (pendingRef.current && ready.current) {
+        // Cancel any pending debounce — we're saving now
+        if (debounceRef.current) {
+          clearTimeout(debounceRef.current);
+          debounceRef.current = null;
+        }
         const body = JSON.stringify(stateRef.current);
         navigator.sendBeacon(
           `/api/data/${keyRef.current}`,
@@ -110,7 +151,10 @@ export function usePersistedState(key, defaultValue) {
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
       debounceRef.current = null;
-      pendingRef.current = false;
+      if (pendingRef.current) {
+        pendingRef.current = false;
+        notifySaveStatus(-1);
+      }
     }
   }, []);
 

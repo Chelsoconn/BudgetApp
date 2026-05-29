@@ -176,10 +176,20 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const addMonth = () => {
     if (!newMonth.name) return;
     const newId = Math.max(0, ...months.map((m) => m.id)) + 1;
-    setMonths([...months, {
+    // Find the most recent month by year/month to carry over balances
+    const sorted = [...months].sort((a, b) => monthKey(b) - monthKey(a));
+    const prev = sorted[0];
+    const carriedBank = prev?.bankBalance;
+    const carriedAmex = prev?.amexBalance;
+    // Build updated months: clear balances from previous month, add new month with carried values
+    const updatedMonths = prev
+      ? months.map(m => m.id === prev.id ? { ...m, bankBalance: undefined, amexBalance: undefined } : m)
+      : [...months];
+    setMonths([...updatedMonths, {
       id: newId, name: newMonth.name, year: parseInt(newMonth.year),
       expenses: [{ label: 'Spending', amount: 2150 }], notes: '',
       paychecks: [], adjustments: [],
+      bankBalance: carriedBank, amexBalance: carriedAmex,
     }]);
     setNewMonth({ name: '', year: '2025' });
     setShowAddMonth(false);
