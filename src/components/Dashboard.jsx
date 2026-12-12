@@ -282,44 +282,26 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
         const yearlyAfterTax = yearlyExpenses + yearlyAdjustments;
 
         // Gross income: Brandon $225k + Chelsea $145k = $370k
-        const grossBrandon = 225000;
-        const grossChelsea = 145000;
-        const grossTotal = grossBrandon + grossChelsea;
+        const grossTotal = 370000;
 
-        // 2025 MFJ federal tax on $320k
-        // Standard deduction: $30,000, 2 child tax credits: $4,000
-        const taxableIncome = grossTotal - 30000;
-        // Federal brackets MFJ 2025:
-        // 10%: 0-23,850, 12%: 23,851-96,950, 22%: 96,951-206,700, 24%: 206,701-394,600
-        let fedTax = 0;
-        const brackets = [[23850, 0.10], [73100, 0.12], [109750, 0.22], [187900, 0.24], [Infinity, 0.32]];
-        let remaining = taxableIncome;
-        for (const [size, rate] of brackets) {
-          const chunk = Math.min(remaining, size);
-          fedTax += chunk * rate;
-          remaining -= chunk;
-          if (remaining <= 0) break;
-        }
-        fedTax -= 4000; // 2 child tax credits
+        // Actual take-home: sum all 2027 paychecks (already after-tax, includes truck allowance)
+        const actualTakeHome = rawMonths2027.reduce((s, m) =>
+          s + m.paychecks.reduce((ps, p) => ps + p.amount, 0), 0);
+        const actualMonthly = actualTakeHome / 12;
 
-        // FICA: 7.65% each on earned income (capped SS at $168,600)
-        const ficaBrandon = Math.min(grossBrandon, 168600) * 0.062 + grossBrandon * 0.0145;
-        const ficaChelsea = Math.min(grossChelsea, 168600) * 0.062 + grossChelsea * 0.0145;
-        const totalFica = ficaBrandon + ficaChelsea;
+        // Effective tax rate from actual paychecks vs gross
+        const effectiveRate = (grossTotal - actualTakeHome) / grossTotal;
 
-        // Texas: no state income tax
-        // Additional pre-tax deductions (401k, HSA, insurance premiums, etc.)
-        const preTaxDeductions = 5000;
-        const totalTax = fedTax + totalFica + preTaxDeductions;
-        const effectiveRate = totalTax / grossTotal;
-        const afterTaxIncome = grossTotal - totalTax;
-
-        // What you'd need to earn gross to cover your lifestyle
+        // Gross needed to cover lifestyle at this effective rate
         const neededGross = yearlyAfterTax / (1 - effectiveRate);
+
+        // Surplus
+        const surplusAfterTax = actualTakeHome - yearlyAfterTax;
+        const surplusGross = grossTotal - neededGross;
 
         return (
           <div className="card">
-            <div className="section-heading">💰 Yearly Lifestyle Cost (based on 2027)</div>
+            <div className="section-heading">💰 Yearly Lifestyle Cost (2027 Snapshot)</div>
             <div className="grid-3 mb-4" style={{ gap: 12 }}>
               <div className="stat-card">
                 <div className="stat-label">After-Tax Needed</div>
@@ -345,35 +327,29 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                 <span className="font-semibold">{fmt(grossTotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Federal income tax</span>
-                <span className="text-red font-semibold">−{fmt(fedTax)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted">FICA (Social Security + Medicare)</span>
-                <span className="text-red font-semibold">−{fmt(totalFica)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted">Pre-tax deductions (401k, insurance, etc.)</span>
-                <span className="text-red font-semibold">−{fmt(preTaxDeductions)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted">State tax (Texas)</span>
-                <span className="font-semibold">$0</span>
-              </div>
-              <div className="divider" style={{ margin: '4px 0' }} />
-              <div className="flex justify-between">
-                <span className="font-bold">Take-home pay</span>
-                <span className="font-bold text-green">{fmt(afterTaxIncome)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted">Effective tax rate</span>
+                <span className="text-muted">Effective tax rate (gross → paychecks)</span>
                 <span className="font-semibold">{(effectiveRate * 100).toFixed(1)}%</span>
               </div>
               <div className="divider" style={{ margin: '4px 0' }} />
               <div className="flex justify-between">
-                <span className="font-bold">Surplus (take-home − lifestyle)</span>
-                <span className={`font-bold ${afterTaxIncome - yearlyAfterTax >= 0 ? 'text-green' : 'text-red'}`}>
-                  {fmt(afterTaxIncome - yearlyAfterTax)}/yr ({fmt((afterTaxIncome - yearlyAfterTax) / 12)}/mo)
+                <span className="font-bold">Actual take-home (2027 paychecks)</span>
+                <span className="font-bold text-green">{fmt(actualTakeHome)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Monthly average</span>
+                <span className="font-semibold">{fmt(actualMonthly)}/mo</span>
+              </div>
+              <div className="divider" style={{ margin: '4px 0' }} />
+              <div className="flex justify-between">
+                <span className="font-bold">Surplus (after-tax)</span>
+                <span className={`font-bold ${surplusAfterTax >= 0 ? 'text-green' : 'text-red'}`}>
+                  {fmt(surplusAfterTax)}/yr ({fmt(surplusAfterTax / 12)}/mo)
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="font-bold">Surplus (pre-tax)</span>
+                <span className={`font-bold ${surplusGross >= 0 ? 'text-green' : 'text-red'}`}>
+                  {fmt(surplusGross)}/yr ({fmt(surplusGross / 12)}/mo)
                 </span>
               </div>
             </div>
