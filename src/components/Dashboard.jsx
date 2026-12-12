@@ -281,16 +281,16 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
         }, 0);
         const yearlyAfterTax = yearlyExpenses + yearlyAdjustments;
 
-        // Known effective tax rate (what we actually lose from gross to paychecks)
-        const effectiveRate = 0.2008;
+        // Gross income: Brandon $225k + Chelsea $145k = $370k
+        const grossTotal = 370000;
 
         // Actual take-home: sum all 2027 paychecks (already after-tax, includes truck allowance)
         const actualTakeHome = rawMonths2027.reduce((s, m) =>
           s + m.paychecks.reduce((ps, p) => ps + p.amount, 0), 0);
         const actualMonthly = actualTakeHome / 12;
 
-        // Gross income derived from actual take-home paychecks
-        const grossTotal = actualTakeHome / (1 - effectiveRate);
+        // Effective rate derived from gross vs actual paychecks
+        const effectiveRate = (grossTotal - actualTakeHome) / grossTotal;
 
         // Gross needed to cover lifestyle at this effective rate
         const neededGross = yearlyAfterTax / (1 - effectiveRate);
@@ -314,21 +314,21 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                 <div className="stat-sub">to cover lifestyle pre-tax</div>
               </div>
               <div className="stat-card" style={{ borderColor: grossTotal >= neededGross ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
-                <div className="stat-label">Gross Income (from paychecks)</div>
+                <div className="stat-label">Gross Income (Actual)</div>
                 <div className={`stat-value ${grossTotal >= neededGross ? 'text-green' : 'text-red'}`} style={{ fontSize: 20 }}>{fmt(grossTotal)}</div>
-                <div className="stat-sub">take-home / {((1 - effectiveRate) * 100).toFixed(1)}%</div>
+                <div className="stat-sub">Brandon $225k + Chelsea $145k</div>
               </div>
             </div>
 
             <div className="divider" />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
               <div className="flex justify-between">
-                <span className="text-muted">Effective tax rate</span>
-                <span className="font-semibold">{(effectiveRate * 100).toFixed(2)}%</span>
+                <span className="text-muted">Combined gross salary</span>
+                <span className="font-semibold">{fmt(grossTotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Gross income (from paychecks)</span>
-                <span className="font-semibold">{fmt(grossTotal)}</span>
+                <span className="text-muted">Effective tax rate (incl. pre-tax deductions)</span>
+                <span className="font-semibold">{(effectiveRate * 100).toFixed(1)}%</span>
               </div>
               <div className="divider" style={{ margin: '4px 0' }} />
               <div className="flex justify-between">
