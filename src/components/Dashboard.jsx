@@ -339,6 +339,31 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                 <span className="text-muted">Monthly average</span>
                 <span className="font-semibold">{fmt(actualMonthly)}/mo</span>
               </div>
+              {/* Per-month paycheck breakdown */}
+              <div style={{ marginTop: 4, marginBottom: 4 }}>
+                <details>
+                  <summary className="text-muted text-xs" style={{ cursor: 'pointer' }}>View monthly paycheck breakdown</summary>
+                  <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    {rawMonths2027.map((m, i) => {
+                      const bTotal = m.paychecks.filter(p => p.person === 'Brandon').reduce((s, p) => s + p.amount, 0);
+                      const cTotal = m.paychecks.filter(p => p.person === 'Chelsea').reduce((s, p) => s + p.amount, 0);
+                      const checkCount = m.paychecks.length;
+                      return (
+                        <div key={i} className="flex justify-between text-xs">
+                          <span className="text-muted">{m.name} ({checkCount} checks)</span>
+                          <span>
+                            <span style={{ color: 'var(--green)' }}>B: {fmt(bTotal)}</span>
+                            {' · '}
+                            <span style={{ color: '#818cf8' }}>C: {fmt(cTotal)}</span>
+                            {' · '}
+                            <span className="font-semibold">{fmt(bTotal + cTotal)}</span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </details>
+              </div>
               <div className="divider" style={{ margin: '4px 0' }} />
               <div className="flex justify-between">
                 <span className="font-bold">Surplus (after-tax)</span>
