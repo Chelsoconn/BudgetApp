@@ -263,14 +263,27 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
       {/* Yearly Lifestyle Cost Analysis */}
       {(() => {
-        // Sum recurring expenses from 2027 months (bills + spending + extras only)
-        // Excludes one-time adjustments since they aren't recurring lifestyle costs
+        // Sum all expenses from 2027 months (bills + spending + extras + adjustments)
+        // Excludes only Kelly/Tami payback from the needed amount
         const months2027 = allMonths.filter(m => m.year === 2027);
-        const yearlyAfterTax = months2027.reduce((s, m) => s + m.totalExpenses, 0);
+        const rawMonths2027 = months.filter(m => m.year === 2027);
+        const yearlyExpenses = months2027.reduce((s, m) => s + m.totalExpenses, 0);
+        // Include negative adjustments as expenses (they reduce surplus),
+        // but exclude Kelly/Tami payback
+        const yearlyAdjustments = rawMonths2027.reduce((s, m) => {
+          return s + (m.adjustments ?? []).reduce((sum, a) => {
+            const label = (a.label || '').toLowerCase();
+            if (label.includes('kelly') || label.includes('tami')) return sum;
+            // Negative adjustments = expenses, positive = income/refunds
+            // We subtract negative adjustments (they cost money)
+            return sum + (a.amount < 0 ? Math.abs(a.amount) : 0);
+          }, 0);
+        }, 0);
+        const yearlyAfterTax = yearlyExpenses + yearlyAdjustments;
 
-        // Gross income: Brandon $200k + Chelsea $120k = $320k
-        const grossBrandon = 200000;
-        const grossChelsea = 120000;
+        // Gross income: Brandon $225k + Chelsea $145k = $370k
+        const grossBrandon = 225000;
+        const grossChelsea = 145000;
         const grossTotal = grossBrandon + grossChelsea;
 
         // 2025 MFJ federal tax on $320k
@@ -321,7 +334,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
               <div className="stat-card" style={{ borderColor: grossTotal >= neededGross ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
                 <div className="stat-label">Gross Income (Actual)</div>
                 <div className={`stat-value ${grossTotal >= neededGross ? 'text-green' : 'text-red'}`} style={{ fontSize: 20 }}>{fmt(grossTotal)}</div>
-                <div className="stat-sub">Brandon $200k + Chelsea $120k</div>
+                <div className="stat-sub">Brandon $225k + Chelsea $145k</div>
               </div>
             </div>
 
