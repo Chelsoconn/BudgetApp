@@ -336,8 +336,12 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                 <span className="font-bold text-green">{fmt(actualTakeHome)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Monthly average</span>
+                <span className="text-muted">Monthly avg (after-tax)</span>
                 <span className="font-semibold">{fmt(actualMonthly)}/mo</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Monthly avg (pre-tax)</span>
+                <span className="font-semibold">{fmt(grossTotal / 12)}/mo</span>
               </div>
               {/* Per-month paycheck breakdown */}
               <div style={{ marginTop: 4, marginBottom: 4 }}>
