@@ -91,28 +91,40 @@ function AuthenticatedApp({ onLogout }) {
 
   const allLoaded = billsLoaded && debtsLoaded && monthsLoaded && paycheckLoaded && playgroundsLoaded && sitterLoaded && dashLoaded && bizLoaded;
 
-  // Migrate: add truck allowance to Brandon's first paycheck in each month if not already applied
+  // Migrate: ensure truck allowance is correctly applied to Brandon's first paycheck (2027+ only)
+  // Uses base amount (small/big) + truck to set the correct value, preventing double-adds
   useEffect(() => {
     if (!allLoaded) return;
     const ta = paycheckConfig.truckAllowance ?? truckAllowance;
+    const bSmall = paycheckConfig.brandonSmall;
+    const bBig = paycheckConfig.brandonBig;
     let changed = false;
     const updated = months.map(m => {
-      // Remove truck allowance from pre-2027 months if it was mistakenly added
-      if (m.year < 2027 && m.paychecks.some(p => p.hasTruck)) {
+      // Remove truck from pre-2027 months
+      if (m.year < 2027) {
+        const hasTruck = m.paychecks.some(p => p.hasTruck);
+        if (!hasTruck) return m;
         changed = true;
-        return { ...m, paychecks: m.paychecks.map(p => p.hasTruck ? { ...p, amount: p.amount - ta, hasTruck: false } : p) };
+        return { ...m, paychecks: m.paychecks.map(p => {
+          if (!p.hasTruck) return p;
+          const base = p.type === 'big' ? bBig : bSmall;
+          return { ...p, amount: base, hasTruck: false };
+        })};
       }
-      // Only add truck allowance to 2027+ months
-      if (m.year < 2027) return m;
       const brandonChecks = m.paychecks.filter(p => p.person === 'Brandon');
       if (brandonChecks.length === 0) return m;
-      const alreadyHasTruck = m.paychecks.some(p => p.hasTruck);
-      if (alreadyHasTruck) return m;
-      changed = true;
-      const firstBrandonIdx = m.paychecks.indexOf(brandonChecks[0]);
-      const newPaychecks = [...m.paychecks];
-      newPaychecks[firstBrandonIdx] = { ...newPaychecks[firstBrandonIdx], amount: newPaychecks[firstBrandonIdx].amount + ta, hasTruck: true };
-      return { ...m, paychecks: newPaychecks };
+      const first = brandonChecks[0];
+      const firstIdx = m.paychecks.indexOf(first);
+      const base = first.type === 'big' ? bBig : bSmall;
+      const correctAmount = base + ta;
+      // Fix: set to exact correct amount (base + truck), not increment
+      if (first.amount !== correctAmount || !first.hasTruck) {
+        changed = true;
+        const newPaychecks = [...m.paychecks];
+        newPaychecks[firstIdx] = { ...first, amount: correctAmount, hasTruck: true };
+        return { ...m, paychecks: newPaychecks };
+      }
+      return m;
     });
     if (changed) setMonthsRaw(updated);
   }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
