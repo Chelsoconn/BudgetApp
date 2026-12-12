@@ -91,6 +91,25 @@ function AuthenticatedApp({ onLogout }) {
 
   const allLoaded = billsLoaded && debtsLoaded && monthsLoaded && paycheckLoaded && playgroundsLoaded && sitterLoaded && dashLoaded && bizLoaded;
 
+  // Migrate: add truck allowance to Brandon's first paycheck in each month if not already applied
+  useEffect(() => {
+    if (!allLoaded) return;
+    const ta = paycheckConfig.truckAllowance ?? truckAllowance;
+    let changed = false;
+    const updated = months.map(m => {
+      const brandonChecks = m.paychecks.filter(p => p.person === 'Brandon');
+      if (brandonChecks.length === 0) return m;
+      const alreadyHasTruck = m.paychecks.some(p => p.hasTruck);
+      if (alreadyHasTruck) return m;
+      changed = true;
+      const firstBrandonIdx = m.paychecks.indexOf(brandonChecks[0]);
+      const newPaychecks = [...m.paychecks];
+      newPaychecks[firstBrandonIdx] = { ...newPaychecks[firstBrandonIdx], amount: newPaychecks[firstBrandonIdx].amount + ta, hasTruck: true };
+      return { ...m, paychecks: newPaychecks };
+    });
+    if (changed) setMonthsRaw(updated);
+  }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!allLoaded) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
