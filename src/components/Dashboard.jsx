@@ -344,23 +344,32 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                 <details>
                   <summary className="text-muted text-xs" style={{ cursor: 'pointer' }}>View monthly paycheck breakdown</summary>
                   <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    {rawMonths2027.map((m, i) => {
-                      const bTotal = m.paychecks.filter(p => p.person === 'Brandon').reduce((s, p) => s + p.amount, 0);
-                      const cTotal = m.paychecks.filter(p => p.person === 'Chelsea').reduce((s, p) => s + p.amount, 0);
-                      const checkCount = m.paychecks.length;
-                      return (
-                        <div key={i} className="flex justify-between text-xs">
-                          <span className="text-muted">{m.name} ({checkCount} checks)</span>
-                          <span>
-                            <span style={{ color: 'var(--green)' }}>B: {fmt(bTotal)}</span>
-                            {' · '}
-                            <span style={{ color: '#818cf8' }}>C: {fmt(cTotal)}</span>
-                            {' · '}
-                            <span className="font-semibold">{fmt(bTotal + cTotal)}</span>
-                          </span>
-                        </div>
-                      );
-                    })}
+                    {(() => {
+                      const bRate = 0.1868;
+                      const cRate = 0.2239;
+                      return rawMonths2027.map((m, i) => {
+                        const bTotal = m.paychecks.filter(p => p.person === 'Brandon').reduce((s, p) => s + p.amount, 0);
+                        const cTotal = m.paychecks.filter(p => p.person === 'Chelsea').reduce((s, p) => s + p.amount, 0);
+                        const afterTax = bTotal + cTotal;
+                        const bGross = bTotal / (1 - bRate);
+                        const cGross = cTotal / (1 - cRate);
+                        const gross = bGross + cGross;
+                        return (
+                          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, lineHeight: '18px' }}>
+                            <span className="text-muted">{m.name}</span>
+                            <span style={{ textAlign: 'right' }}>
+                              <span style={{ color: 'var(--green)' }}>B: {fmt(bTotal)}</span>
+                              {' · '}
+                              <span style={{ color: '#818cf8' }}>C: {fmt(cTotal)}</span>
+                              {' · '}
+                              <span className="font-semibold">{fmt(afterTax)}</span>
+                              {' · '}
+                              <span className="text-muted">gross: {fmt(gross)}</span>
+                            </span>
+                          </div>
+                        );
+                      });
+                    })()}
                   </div>
                 </details>
               </div>
