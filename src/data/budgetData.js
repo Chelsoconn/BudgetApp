@@ -105,8 +105,11 @@ function generatePaychecks(year, monthIdx) {
     }
   }
 
-  // Brandon — truck allowance on the 1st of each month
-  paychecks.push({ date: `${year}-${mm}-01`, amount: truckAllowance, person: 'Brandon', type: 'truck' });
+  // Brandon — add truck allowance to his first paycheck of the month
+  if (paychecks.length > 0) {
+    paychecks[0].amount += truckAllowance;
+    paychecks[0].hasTruck = true;
+  }
 
   // Chelsea — 15th and last day of month
   paychecks.push({ date: `${year}-${mm}-15`, amount: chelseaPaycheck, person: 'Chelsea', type: 'semi-monthly' });

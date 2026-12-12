@@ -28,8 +28,8 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
         if (key === 'chelseaPay' && p.person === 'Chelsea' && p.amount === prev) {
           return { ...p, amount: n };
         }
-        if (key === 'truckAllowance' && p.person === 'Brandon' && p.type === 'truck' && p.amount === prev) {
-          return { ...p, amount: n };
+        if (key === 'truckAllowance' && p.hasTruck) {
+          return { ...p, amount: p.amount - prev + n };
         }
         return p;
       }),
