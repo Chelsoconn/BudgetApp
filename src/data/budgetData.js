@@ -51,6 +51,9 @@ export const brandonBig = 4103.11;
 // Chelsea's semi-monthly after-tax paycheck (paid 15th and last day of month)
 export const chelseaPaycheck = 3885;
 
+// Brandon's truck allowance — $1,400/mo after taxes, added to 1st paycheck of each month
+export const truckAllowance = 1400;
+
 // ── Paycheck generator ─────────────────────────────────────────────
 // Brandon: every Friday, cycle S(0), B(1), S(2) starting from Fri Apr 4 2025 at pos 0
 // Chelsea: 15th and last day of each month, $3,885 each
@@ -101,6 +104,9 @@ function generatePaychecks(year, monthIdx) {
       });
     }
   }
+
+  // Brandon — truck allowance on the 1st of each month
+  paychecks.push({ date: `${year}-${mm}-01`, amount: truckAllowance, person: 'Brandon', type: 'truck' });
 
   // Chelsea — 15th and last day of month
   paychecks.push({ date: `${year}-${mm}-15`, amount: chelseaPaycheck, person: 'Chelsea', type: 'semi-monthly' });

@@ -200,7 +200,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
   // Quick-add a standard paycheck using shared config
   const quickAdd = (person, type) => {
-    const amount = person === 'Chelsea' ? paycheckConfig.chelseaPay : type === 'big' ? paycheckConfig.brandonBig : paycheckConfig.brandonSmall;
+    const amount = person === 'Chelsea' ? paycheckConfig.chelseaPay : type === 'truck' ? (paycheckConfig.truckAllowance ?? 1400) : type === 'big' ? paycheckConfig.brandonBig : paycheckConfig.brandonSmall;
     updateMonth({ paychecks: [...month.paychecks, { date: '', amount, person, type }] });
   };
 
@@ -404,6 +404,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
             <div className="flex gap-2">
               <button className="btn-ghost btn-sm" onClick={() => quickAdd('Brandon', 'small')}>+S</button>
               <button className="btn-ghost btn-sm" onClick={() => quickAdd('Brandon', 'big')}>+B</button>
+              <button className="btn-ghost btn-sm" onClick={() => quickAdd('Brandon', 'truck')}>+T</button>
             </div>
           </div>
 
@@ -415,10 +416,10 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
               <div key={i} className="paycheck-item">
                 <div style={{ width: 52 }}>
                   <span className="badge" style={{
-                    background: p.type === 'big' ? 'rgba(16,185,129,0.15)' : 'rgba(136,146,164,0.15)',
-                    color: p.type === 'big' ? 'var(--green)' : 'var(--text-muted)',
+                    background: p.type === 'big' ? 'rgba(16,185,129,0.15)' : p.type === 'truck' ? 'rgba(251,191,36,0.15)' : 'rgba(136,146,164,0.15)',
+                    color: p.type === 'big' ? 'var(--green)' : p.type === 'truck' ? '#f59e0b' : 'var(--text-muted)',
                   }}>
-                    {p.type === 'big' ? 'BIG' : 'small'}
+                    {p.type === 'big' ? 'BIG' : p.type === 'truck' ? 'TRUCK' : 'small'}
                   </span>
                 </div>
                 <div className="flex-1">

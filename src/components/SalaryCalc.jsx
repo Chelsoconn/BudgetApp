@@ -7,6 +7,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
   const bSmall = paycheckConfig.brandonSmall;
   const bBig = paycheckConfig.brandonBig;
   const chelsea = paycheckConfig.chelseaPay;
+  const truck = paycheckConfig.truckAllowance ?? 1400;
 
   // Update a paycheck config value and propagate to all matching paychecks in months
   const updateAmount = (key, val) => {
@@ -27,6 +28,9 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
         if (key === 'chelseaPay' && p.person === 'Chelsea' && p.amount === prev) {
           return { ...p, amount: n };
         }
+        if (key === 'truckAllowance' && p.person === 'Brandon' && p.type === 'truck' && p.amount === prev) {
+          return { ...p, amount: n };
+        }
         return p;
       }),
     })));
@@ -42,7 +46,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
     { label: '5 Fri: B, S, S, B, S', brandon: [bBig, bSmall, bSmall, bBig, bSmall], chelsea: 2 },
   ];
 
-  const annualBrandon = Math.round(52 / 3) * (bSmall + bSmall + bBig);
+  const annualBrandon = Math.round(52 / 3) * (bSmall + bSmall + bBig) + truck * 12;
   const annualChelsea = 24 * chelsea; // 2 checks/month × 12
   const annualCombined = annualBrandon + annualChelsea;
   const monthlyAvgBrandon = annualBrandon / 12;
@@ -57,7 +61,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
       </div>
 
       {/* Paycheck inputs */}
-      <div className="grid-3 mb-4">
+      <div className="grid-4 mb-4">
         <div className="card">
           <div className="section-heading">
             <span style={{ color: 'var(--green)' }}>●</span> Brandon — Small Check
@@ -107,6 +111,23 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
             />
           </div>
           <div className="text-xs text-muted mt-2">15th + last day of month</div>
+        </div>
+
+        <div className="card">
+          <div className="section-heading">
+            <span style={{ color: 'var(--green)' }}>●</span> Brandon — Truck Allowance
+          </div>
+          <div className="stat-label mb-2">After-tax amount (monthly)</div>
+          <div className="flex items-center gap-2">
+            <span className="text-muted">$</span>
+            <input
+              type="number"
+              value={truck}
+              onChange={(e) => updateAmount('truckAllowance', e.target.value)}
+              style={{ width: '100%' }}
+            />
+          </div>
+          <div className="text-xs text-muted mt-2">1st of each month</div>
         </div>
       </div>
 
@@ -204,7 +225,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
           </thead>
           <tbody>
             {scenarios.map((s, i) => {
-              const bTotal = s.brandon.reduce((sum, x) => sum + x, 0);
+              const bTotal = s.brandon.reduce((sum, x) => sum + x, 0) + truck;
               const cTotal = s.chelsea * chelsea;
               return (
                 <tr key={i}>

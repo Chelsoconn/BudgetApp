@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import './App.css';
-import { initialBills, initialDebts, initialMonths, brandonSmall, brandonBig, chelseaPaycheck } from './data/budgetData';
+import { initialBills, initialDebts, initialMonths, brandonSmall, brandonBig, chelseaPaycheck, truckAllowance } from './data/budgetData';
 import { usePersistedState, useSaveStatus } from './hooks/usePersistedState';
 import Dashboard from './components/Dashboard';
 import Bills from './components/Bills';
@@ -75,6 +75,7 @@ function AuthenticatedApp({ onLogout }) {
     brandonSmall,
     brandonBig,
     chelseaPay: chelseaPaycheck,
+    truckAllowance,
   });
 
   // Wrap setters to auto-snapshot before changes
