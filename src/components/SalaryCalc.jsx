@@ -29,7 +29,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
           return { ...p, amount: n };
         }
         if (key === 'truckAllowance' && p.hasTruck) {
-          return { ...p, amount: p.amount - prev + n };
+          return { ...p, amount: p.amount - (prev ?? 1400) + n };
         }
         return p;
       }),
