@@ -97,6 +97,13 @@ function AuthenticatedApp({ onLogout }) {
     const ta = paycheckConfig.truckAllowance ?? truckAllowance;
     let changed = false;
     const updated = months.map(m => {
+      // Remove truck allowance from pre-2027 months if it was mistakenly added
+      if (m.year < 2027 && m.paychecks.some(p => p.hasTruck)) {
+        changed = true;
+        return { ...m, paychecks: m.paychecks.map(p => p.hasTruck ? { ...p, amount: p.amount - ta, hasTruck: false } : p) };
+      }
+      // Only add truck allowance to 2027+ months
+      if (m.year < 2027) return m;
       const brandonChecks = m.paychecks.filter(p => p.person === 'Brandon');
       if (brandonChecks.length === 0) return m;
       const alreadyHasTruck = m.paychecks.some(p => p.hasTruck);

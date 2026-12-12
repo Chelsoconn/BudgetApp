@@ -105,8 +105,8 @@ function generatePaychecks(year, monthIdx) {
     }
   }
 
-  // Brandon — add truck allowance to his first paycheck of the month
-  if (paychecks.length > 0) {
+  // Brandon — add truck allowance to his first paycheck (2027+ only)
+  if (year >= 2027 && paychecks.length > 0) {
     paychecks[0].amount += truckAllowance;
     paychecks[0].hasTruck = true;
   }
