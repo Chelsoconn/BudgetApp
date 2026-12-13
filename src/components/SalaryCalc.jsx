@@ -46,8 +46,18 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
     { label: '5 Fri: B, S, S, B, S', brandon: [bBig, bSmall, bSmall, bBig, bSmall], chelsea: 2 },
   ];
 
-  const annualBrandon = Math.round(52 / 3) * (bSmall + bSmall + bBig) + truck * 12;
-  const annualChelsea = 24 * chelsea; // 2 checks/month × 12
+  // Actual annual from next 12 months of paycheck data
+  const monthNamesList = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const now = new Date();
+  const curMi = now.getMonth();
+  const curYr = now.getFullYear();
+  const next12 = Array.from({ length: 12 }, (_, i) => {
+    const mi = (curMi + i) % 12;
+    const yr = curYr + Math.floor((curMi + i) / 12);
+    return months.find(m => m.name === monthNamesList[mi] && m.year === yr);
+  }).filter(Boolean);
+  const annualBrandon = next12.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Brandon').reduce((s2, p) => s2 + p.amount, 0), 0);
+  const annualChelsea = next12.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Chelsea').reduce((s2, p) => s2 + p.amount, 0), 0);
   const annualCombined = annualBrandon + annualChelsea;
   const monthlyAvgBrandon = annualBrandon / 12;
   const monthlyAvgChelsea = annualChelsea / 12;
