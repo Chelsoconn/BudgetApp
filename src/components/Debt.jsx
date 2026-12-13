@@ -101,28 +101,22 @@ export default function Debt({ debts, setDebts }) {
       </div>
 
       {/* Summary stats */}
-      <div className="grid-3 mb-4">
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${debtSections.length + 1}, 1fr)`, gap: 12, marginBottom: 16 }}>
         <div className="stat-card">
           <div className="stat-label">Total Debt</div>
           <div className="stat-value text-red">{fmt(totalDebt)}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-label">Vehicles</div>
-          <div className="stat-value">{fmt(safeDebts.vehicles.reduce((s, d) => s + d.amount, 0))}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Student Loans</div>
-          <div className="stat-value">{fmt(safeDebts.studentLoans.reduce((s, d) => s + d.amount, 0))}</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Credit Cards</div>
-          <div className="stat-value">{fmt(ccUsed)}</div>
-          <div className="stat-sub">{ccUtil}% utilized</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Personal Loans</div>
-          <div className="stat-value">{fmt(safeDebts.personalLoans.reduce((s, d) => s + d.amount, 0))}</div>
-        </div>
+        {debtSections.map(section => {
+          const items = safeDebts[section.key] ?? [];
+          const sectionTotal = items.reduce((s, d) => s + d.amount, 0);
+          return (
+            <div key={section.key} className="stat-card">
+              <div className="stat-label">{section.label}</div>
+              <div className="stat-value">{fmt(sectionTotal)}</div>
+              {section.key === 'creditCards' && <div className="stat-sub">{ccUtil}% utilized</div>}
+            </div>
+          );
+        })}
       </div>
 
       {/* Debt sections */}
