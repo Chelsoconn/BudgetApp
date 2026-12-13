@@ -105,12 +105,25 @@ export default function Debt({ debts, setDebts }) {
       </div>
 
       {/* Summary stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${debtSections.length + 1}, 1fr)`, gap: 12, marginBottom: 16 }}>
+      <div className="grid-4 mb-4">
         <div className="stat-card">
           <div className="stat-label">Total Debt (excl. house)</div>
           <div className="stat-value text-red">{fmt(totalDebt)}</div>
         </div>
-        {debtSections.map(section => {
+        {debtSections.slice(0, 3).map(section => {
+          const items = safeDebts[section.key] ?? [];
+          const sectionTotal = items.reduce((s, d) => s + d.amount, 0);
+          return (
+            <div key={section.key} className="stat-card">
+              <div className="stat-label">{section.label}</div>
+              <div className="stat-value">{fmt(sectionTotal)}</div>
+              {section.key === 'creditCards' && <div className="stat-sub">{ccUtil}% utilized</div>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="grid-4 mb-4">
+        {debtSections.slice(3).map(section => {
           const items = safeDebts[section.key] ?? [];
           const sectionTotal = items.reduce((s, d) => s + d.amount, 0);
           return (
