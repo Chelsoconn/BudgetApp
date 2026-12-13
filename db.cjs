@@ -162,22 +162,34 @@ async function initDb() {
       data JSONB NOT NULL DEFAULT '{}'
     )
   `);
+
+  // Migrations: add new columns if they don't exist
+  await pool.query(`ALTER TABLE bills ADD COLUMN IF NOT EXISTS end_date TEXT`);
+  await pool.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS monthly_payment NUMERIC(12,2)`);
+  await pool.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS interest_rate NUMERIC(6,3)`);
+  await pool.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS payoff_date TEXT`);
 }
 
 // ── Read helpers: assemble normalized data into JSON shapes the frontend expects ──
 
 async function loadBills() {
   const { rows } = await pool.query('SELECT * FROM bills ORDER BY sort_order');
-  return rows.map(r => ({ id: r.id, name: r.name, amount: Number(r.amount), category: r.category }));
+  return rows.map(r => ({ id: r.id, name: r.name, amount: Number(r.amount), category: r.category, ...(r.end_date ? { endDate: r.end_date } : {}) }));
 }
 
 async function loadDebts() {
   const { rows } = await pool.query('SELECT * FROM debts ORDER BY id');
-  const result = { vehicles: [], studentLoans: [], creditCards: [], medicalDebt: [] };
-  const typeMap = { vehicle: 'vehicles', student_loan: 'studentLoans', credit_card: 'creditCards', medical: 'medicalDebt' };
+  const result = { vehicles: [], studentLoans: [], creditCards: [], personalLoans: [], medicalDebt: [] };
+  const typeMap = { vehicle: 'vehicles', student_loan: 'studentLoans', credit_card: 'creditCards', personal_loan: 'personalLoans', medical: 'medicalDebt' };
   for (const r of rows) {
     const arr = result[typeMap[r.debt_type]];
-    if (arr) arr.push({ id: r.app_id, name: r.name, amount: Number(r.amount), ...(r.credit_limit ? { limit: Number(r.credit_limit) } : {}) });
+    if (arr) arr.push({
+      id: r.app_id, name: r.name, amount: Number(r.amount),
+      ...(r.credit_limit ? { limit: Number(r.credit_limit) } : {}),
+      ...(r.monthly_payment ? { monthlyPayment: Number(r.monthly_payment) } : {}),
+      ...(r.interest_rate ? { interestRate: Number(r.interest_rate) } : {}),
+      ...(r.payoff_date ? { payoffDate: r.payoff_date } : {}),
+    });
   }
   return result;
 }
@@ -280,8 +292,8 @@ async function saveBills(bills) {
     await client.query('DELETE FROM bills');
     for (let i = 0; i < bills.length; i++) {
       const b = bills[i];
-      await client.query('INSERT INTO bills (id, name, amount, category, sort_order) VALUES ($1, $2, $3, $4, $5)',
-        [b.id, b.name, b.amount, b.category || 'Other', i]);
+      await client.query('INSERT INTO bills (id, name, amount, category, sort_order, end_date) VALUES ($1, $2, $3, $4, $5, $6)',
+        [b.id, b.name, b.amount, b.category || 'Other', i, b.endDate || null]);
     }
   });
 }
@@ -290,11 +302,11 @@ async function saveDebts(debts) {
   await withTransaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(1003)');
     await client.query('DELETE FROM debts');
-    const types = { vehicles: 'vehicle', studentLoans: 'student_loan', creditCards: 'credit_card', medicalDebt: 'medical' };
+    const types = { vehicles: 'vehicle', studentLoans: 'student_loan', creditCards: 'credit_card', personalLoans: 'personal_loan', medicalDebt: 'medical' };
     for (const [key, type] of Object.entries(types)) {
       for (const d of (debts[key] || [])) {
-        await client.query('INSERT INTO debts (app_id, name, amount, debt_type, credit_limit) VALUES ($1, $2, $3, $4, $5)',
-          [d.id, d.name, d.amount, type, d.limit || null]);
+        await client.query('INSERT INTO debts (app_id, name, amount, debt_type, credit_limit, monthly_payment, interest_rate, payoff_date) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+          [d.id, d.name, d.amount, type, d.limit || null, d.monthlyPayment || null, d.interestRate || null, d.payoffDate || null]);
       }
     }
   });
