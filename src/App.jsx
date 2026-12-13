@@ -150,7 +150,9 @@ function AuthenticatedApp({ onLogout }) {
       // Check if existing months have correct paycheck amounts
       const needsRegen = existing.length > 0 && existing.some(m => {
         const chelseaCheck = m.paychecks.find(p => p.person === 'Chelsea');
-        return chelseaCheck && Math.abs(chelseaCheck.amount - cPay) > 1;
+        const badPaychecks = chelseaCheck && Math.abs(chelseaCheck.amount - cPay) > 1;
+        const missingExpenses = !m.expenses || m.expenses.length < 2;
+        return badPaychecks || missingExpenses;
       });
       if (needsRegen) {
         updated = updated.filter(m => m.year !== targetYear);
