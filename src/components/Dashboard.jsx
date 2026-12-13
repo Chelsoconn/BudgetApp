@@ -141,16 +141,18 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
         </div>
       </div>
       <div className="grid-3 mb-4">
-        {[thisYear, nextYear, yearAfter].map(yr => {
-          const yrMonths = allMonths.filter(m => m.year === yr);
-          const avg = yrMonths.length > 0 ? yrMonths.reduce((s, m) => s + m.difference, 0) / yrMonths.length : 0;
+        {[[thisYear, endOfThisYear], [nextYear, endOfNextYear], [yearAfter, endOfYearAfter]].map(([yr, endVal]) => {
+          // Months from now until Dec of that year
+          const decKey = yr * 12 + 11;
+          const monthsAway = Math.max(1, decKey - currentKey + 1);
+          const avg = endVal / monthsAway;
           return (
             <div key={yr} className="stat-card">
               <div className="stat-label">Avg Overage / Month ({yr})</div>
               <div className={`stat-value ${avg >= 0 ? 'text-green' : 'text-red'}`}>
                 {fmt(avg)}
               </div>
-              <div className="stat-sub">{yrMonths.length} months</div>
+              <div className="stat-sub">{fmt(endVal)} ÷ {monthsAway} months</div>
             </div>
           );
         })}
