@@ -273,7 +273,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
         const yearlyAdjustments = rawMonths2027.reduce((s, m) => {
           return s + (m.adjustments ?? []).reduce((sum, a) => {
             const label = (a.label || '').toLowerCase();
-            if (label.includes('kelly') || label.includes('tami')) return sum;
+            if (label.includes('kelly') || label.includes('tami') || label.includes('house') || label === 'cc') return sum;
             // Negative adjustments = expenses, positive = income/refunds
             // We subtract negative adjustments (they cost money)
             return sum + (a.amount < 0 ? Math.abs(a.amount) : 0);
