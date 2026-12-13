@@ -225,6 +225,8 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
           <thead>
             <tr>
               <th>Scenario</th>
+              <th className="text-right">Brandon</th>
+              <th className="text-right">Chelsea</th>
               <th className="text-right">After-Tax</th>
               <th className="text-right">Pre-Tax</th>
             </tr>
@@ -238,6 +240,8 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
               return (
                 <tr key={i}>
                   <td className="text-sm">{s.label}</td>
+                  <td className="text-right font-semibold text-green">{fmt(bTotal)}</td>
+                  <td className="text-right font-semibold" style={{ color: '#818cf8' }}>{fmt(cTotal)}</td>
                   <td className="text-right font-bold">{fmt(afterTax)}</td>
                   <td className="text-right text-muted font-semibold">{fmt(preTax)}</td>
                 </tr>
