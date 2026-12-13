@@ -165,12 +165,31 @@ export default function Debt({ debts, setDebts }) {
                   <div className="text-xs text-muted mb-1">Owed</div>
                   <div className="font-bold">{fmt(sectionTotal)}</div>
                 </div>
-                <div style={{ flex: 1, minWidth: 140 }}>
-                  <div className="text-xs text-muted mb-1">Equity</div>
-                  <div className={`font-bold ${(safeDebts.houseEstimatedValue || 0) - sectionTotal >= 0 ? 'text-green' : 'text-red'}`}>
-                    {fmt((safeDebts.houseEstimatedValue || 0) - sectionTotal)}
-                  </div>
-                </div>
+                {(() => {
+                  const val = safeDebts.houseEstimatedValue || 0;
+                  const sellPct = safeDebts.houseSellCostPct ?? 9;
+                  const equity = val - sectionTotal;
+                  const netEquity = equity - (val * sellPct / 100);
+                  return (
+                    <>
+                      <div style={{ flex: 1, minWidth: 120 }}>
+                        <div className="text-xs text-muted mb-1">Equity</div>
+                        <div className={`font-bold ${equity >= 0 ? 'text-green' : 'text-red'}`}>{fmt(equity)}</div>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 160 }}>
+                        <div className="text-xs text-muted mb-1" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                          Net Equity (~<input
+                            type="number"
+                            value={sellPct}
+                            onChange={(e) => setDebts({ ...safeDebts, houseSellCostPct: parseFloat(e.target.value) || 0 })}
+                            style={{ width: 30, border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent', color: 'var(--text)', textAlign: 'center', fontSize: 11, padding: 0 }}
+                          />% costs)
+                        </div>
+                        <div className={`font-bold ${netEquity >= 0 ? 'text-green' : 'text-red'}`}>{fmt(netEquity)}</div>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             )}
 
