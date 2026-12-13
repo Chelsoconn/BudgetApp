@@ -192,13 +192,17 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       {/* Monthly Bills + Avg Spending */}
       {(() => {
         const monthNamesArr = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-        const startKey = (thisYear - 1) * 12 + 10; // Nov prior year
-        const endKey = thisYear * 12 + 10;       // Nov current year
-        const rangeMonths = months.filter(m => {
-          const k = m.year * 12 + monthNamesArr.indexOf(m.name);
-          return k >= startKey && k <= endKey;
-        });
-        const totalSpending = rangeMonths.reduce((s, m) => s + (m.expenses ?? []).reduce((s2, e) => s2 + (e.amount ?? 0), 0), 0);
+        const excludeLabels = ['house', 'home', 'cc', 'teeth'];
+        const rangeMonths = months.filter(m => m.year >= thisYear - 1);
+        const totalSpending = rangeMonths.reduce((s, m) => {
+          const expenses = (m.expenses ?? []).reduce((s2, e) => s2 + (e.amount ?? 0), 0);
+          const adjustments = (m.adjustments ?? []).reduce((s2, a) => {
+            const label = (a.label || '').toLowerCase();
+            if (excludeLabels.some(ex => label.includes(ex))) return s2;
+            return s2 + (a.amount < 0 ? Math.abs(a.amount) : 0);
+          }, 0);
+          return s + expenses + adjustments;
+        }, 0);
         const avgSpending = rangeMonths.length > 0 ? totalSpending / rangeMonths.length : 0;
         return (
           <div className="grid-2 mb-4">
@@ -210,7 +214,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
             <div className="stat-card">
               <div className="stat-label">Avg Monthly Spending</div>
               <div className="stat-value">{fmt(avgSpending)}</div>
-              <div className="stat-sub">Nov '{String(thisYear - 1).slice(-2)} – Nov '{String(thisYear).slice(-2)} ({rangeMonths.length} months)</div>
+              <div className="stat-sub">expenses + adjustments ({rangeMonths.length} months avg)</div>
             </div>
           </div>
         );
