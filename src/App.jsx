@@ -263,6 +263,18 @@ function AuthenticatedApp({ onLogout }) {
         </div>
         <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
           <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
+            Scheduling
+          </div>
+          <NavLink
+            to="/schedule"
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+          >
+            <span className="nav-icon">{icons.schedule}</span>
+            <span>Family Schedule</span>
+          </NavLink>
+        </div>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
             Scenarios
           </div>
           <NavLink
@@ -301,18 +313,6 @@ function AuthenticatedApp({ onLogout }) {
                 {bizExpenses.items.length}
               </span>
             )}
-          </NavLink>
-        </div>
-        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
-            Scheduling
-          </div>
-          <NavLink
-            to="/schedule"
-            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-          >
-            <span className="nav-icon">{icons.schedule}</span>
-            <span>Family Schedule</span>
           </NavLink>
         </div>
         <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
