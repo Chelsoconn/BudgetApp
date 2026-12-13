@@ -5,6 +5,7 @@ const debtSections = [
   { key: 'vehicles', label: 'Vehicles', icon: '🚗', hasLimit: false },
   { key: 'studentLoans', label: 'Student Loans', icon: '🎓', hasLimit: false },
   { key: 'creditCards', label: 'Credit Cards', icon: '💳', hasLimit: true },
+  { key: 'personalLoans', label: 'Personal Loans', icon: '💰', hasLimit: false },
   { key: 'medicalDebt', label: 'Medical Debt', icon: '🏥', hasLimit: false },
 ];
 
@@ -12,6 +13,7 @@ const debtColors = {
   vehicles: '#f97316',
   studentLoans: '#8b5cf6',
   creditCards: '#ef4444',
+  personalLoans: '#10b981',
   medicalDebt: '#06b6d4',
 };
 
@@ -21,6 +23,8 @@ export default function Debt({ debts, setDebts }) {
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ name: '', amount: '', limit: '' });
 
+  // Ensure personalLoans exists in persisted data
+  if (!debts.personalLoans) debts = { ...debts, personalLoans: [] };
   const totalDebt = Object.values(debts).flat().reduce((s, d) => s + d.amount, 0);
   const ccLimit = debts.creditCards.reduce((s, d) => s + (d.limit ?? 0), 0);
   const ccUsed = debts.creditCards.reduce((s, d) => s + d.amount, 0);
@@ -89,7 +93,7 @@ export default function Debt({ debts, setDebts }) {
       </div>
 
       {/* Summary stats */}
-      <div className="grid-4 mb-4">
+      <div className="grid-3 mb-4">
         <div className="stat-card">
           <div className="stat-label">Total Debt</div>
           <div className="stat-value text-red">{fmt(totalDebt)}</div>
@@ -106,6 +110,10 @@ export default function Debt({ debts, setDebts }) {
           <div className="stat-label">Credit Cards</div>
           <div className="stat-value">{fmt(ccUsed)}</div>
           <div className="stat-sub">{ccUtil}% utilized</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Personal Loans</div>
+          <div className="stat-value">{fmt(debts.personalLoans.reduce((s, d) => s + d.amount, 0))}</div>
         </div>
       </div>
 
@@ -130,32 +138,6 @@ export default function Debt({ debts, setDebts }) {
               background: ccUtil > 70 ? 'var(--red)' : ccUtil > 30 ? 'var(--yellow)' : 'var(--green)',
             }}
           />
-        </div>
-        <div className="grid-4 mt-3">
-          {debts.creditCards.map((cc) => {
-            const u = pct(cc.amount, cc.limit ?? 1);
-            return (
-              <div key={cc.id} className="card-sm">
-                <div className="text-sm font-semibold mb-1">{cc.name}</div>
-                <div className="font-bold">{fmt(cc.amount)}</div>
-                {cc.limit && (
-                  <>
-                    <div className="text-xs text-muted mt-1">Limit: {fmt(cc.limit)}</div>
-                    <div className="progress-bar" style={{ marginTop: 6 }}>
-                      <div
-                        className="progress-fill"
-                        style={{
-                          width: `${u}%`,
-                          background: u > 70 ? 'var(--red)' : u > 30 ? 'var(--yellow)' : 'var(--green)',
-                        }}
-                      />
-                    </div>
-                    <div className="text-xs text-muted mt-1">{u}%</div>
-                  </>
-                )}
-              </div>
-            );
-          })}
         </div>
       </div>
 

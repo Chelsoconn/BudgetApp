@@ -41,6 +41,7 @@ export const initialDebts = {
     { id: 3, name: 'Discount Tire', amount: 0, limit: 5000 },
     { id: 4, name: 'CITI', amount: 5760, limit: 9780 },
   ],
+  personalLoans: [],
 };
 
 // Brandon's weekly after-tax paycheck amounts (paid every Friday).
