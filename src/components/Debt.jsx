@@ -152,12 +152,30 @@ export default function Debt({ debts, setDebts }) {
               <div key={item.id} className="debt-item" style={{ flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 140 }}>
                   <div className="font-semibold text-sm">{item.name}</div>
-                  <div className="flex gap-3 text-xs text-muted" style={{ marginTop: 2 }}>
-                    {item.monthlyPayment && <span>{fmt(item.monthlyPayment)}/mo</span>}
-                    {item.interestRate != null && <span>{item.interestRate}% APR</span>}
-                    {item.payoffDate && <span>Paid off: {item.payoffDate}</span>}
-                    {item.limit && <span>Limit: {fmt(item.limit)}</span>}
-                  </div>
+                  {(item.monthlyPayment || item.interestRate != null || item.payoffDate || item.limit) && (
+                    <div className="flex gap-2" style={{ marginTop: 6, flexWrap: 'wrap' }}>
+                      {item.monthlyPayment && (
+                        <span className="badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', fontSize: 11, padding: '2px 8px' }}>
+                          {fmt(item.monthlyPayment)}/mo
+                        </span>
+                      )}
+                      {item.interestRate != null && (
+                        <span className="badge" style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', fontSize: 11, padding: '2px 8px' }}>
+                          {item.interestRate}% APR
+                        </span>
+                      )}
+                      {item.payoffDate && (
+                        <span className="badge" style={{ background: 'rgba(99,102,241,0.15)', color: '#6366f1', fontSize: 11, padding: '2px 8px' }}>
+                          Payoff: {item.payoffDate}
+                        </span>
+                      )}
+                      {item.limit && (
+                        <span className="badge" style={{ background: 'rgba(136,146,164,0.15)', color: 'var(--text-muted)', fontSize: 11, padding: '2px 8px' }}>
+                          Limit: {fmt(item.limit)}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
                   <input
