@@ -317,7 +317,7 @@ async function saveDebts(debts) {
     // Save section notes
     const notes = {};
     for (const key of Object.keys(debts)) {
-      if (key.endsWith('Notes')) notes[key] = debts[key];
+      if (key.endsWith('Notes') || key === 'houseEstimatedValue') notes[key] = debts[key];
     }
     await client.query(
       `INSERT INTO budget_data (key, value, updated_at) VALUES ('debt_notes', $1, NOW())

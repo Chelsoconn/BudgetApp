@@ -145,6 +145,35 @@ export default function Debt({ debts, setDebts }) {
               <button className="btn-ghost btn-sm" onClick={() => openAdd(section.key)}>+ Add</button>
             </div>
 
+            {section.key === 'house' && (
+              <div className="flex gap-3 mb-3" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div className="text-xs text-muted mb-1">Estimated Value</div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-muted">$</span>
+                    <input
+                      type="number"
+                      className="editable-amount"
+                      value={safeDebts.houseEstimatedValue || ''}
+                      placeholder="0"
+                      onChange={(e) => setDebts({ ...safeDebts, houseEstimatedValue: parseFloat(e.target.value) || 0 })}
+                      style={{ width: 120 }}
+                    />
+                  </div>
+                </div>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div className="text-xs text-muted mb-1">Owed</div>
+                  <div className="font-bold">{fmt(sectionTotal)}</div>
+                </div>
+                <div style={{ flex: 1, minWidth: 140 }}>
+                  <div className="text-xs text-muted mb-1">Equity</div>
+                  <div className={`font-bold ${(safeDebts.houseEstimatedValue || 0) - sectionTotal >= 0 ? 'text-green' : 'text-red'}`}>
+                    {fmt((safeDebts.houseEstimatedValue || 0) - sectionTotal)}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {items.length === 0 && (
               <p className="text-muted text-sm">No entries</p>
             )}
