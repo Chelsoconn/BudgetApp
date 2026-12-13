@@ -22,18 +22,17 @@ export default function Debt({ debts, setDebts }) {
   const [modalSection, setModalSection] = useState('vehicles');
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ name: '', amount: '', limit: '', monthlyPayment: '', interestRate: '', payoffDate: '' });
-  const [migrated, setMigrated] = useState(false);
+  // Safe reference that always has personalLoans
+  const safeDebts = { ...debts, personalLoans: debts.personalLoans ?? [] };
 
-  // Persist personalLoans key if missing from DB
+  // Persist personalLoans key if missing from DB (one-time)
+  const [migrated, setMigrated] = useState(false);
   useEffect(() => {
     if (!debts.personalLoans && !migrated) {
-      setDebts({ ...debts, personalLoans: [] });
       setMigrated(true);
+      setDebts(safeDebts);
     }
-  }, [debts]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Safe reference that always has personalLoans
-  const safeDebts = debts.personalLoans ? debts : { ...debts, personalLoans: [] };
+  }, [debts.personalLoans]); // eslint-disable-line react-hooks/exhaustive-deps
   const totalDebt = Object.values(safeDebts).flat().reduce((s, d) => s + d.amount, 0);
   const ccLimit = safeDebts.creditCards.reduce((s, d) => s + (d.limit ?? 0), 0);
   const ccUsed = safeDebts.creditCards.reduce((s, d) => s + d.amount, 0);
