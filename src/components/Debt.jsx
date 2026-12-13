@@ -22,12 +22,21 @@ export default function Debt({ debts, setDebts }) {
   const [modalSection, setModalSection] = useState('vehicles');
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ name: '', amount: '', limit: '', monthlyPayment: '', interestRate: '', payoffDate: '' });
+  const [migrated, setMigrated] = useState(false);
 
-  // Ensure personalLoans exists in persisted data
-  if (!debts.personalLoans) debts = { ...debts, personalLoans: [] };
-  const totalDebt = Object.values(debts).flat().reduce((s, d) => s + d.amount, 0);
-  const ccLimit = debts.creditCards.reduce((s, d) => s + (d.limit ?? 0), 0);
-  const ccUsed = debts.creditCards.reduce((s, d) => s + d.amount, 0);
+  // Persist personalLoans key if missing from DB
+  useEffect(() => {
+    if (!debts.personalLoans && !migrated) {
+      setDebts({ ...debts, personalLoans: [] });
+      setMigrated(true);
+    }
+  }, [debts]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Safe reference that always has personalLoans
+  const safeDebts = debts.personalLoans ? debts : { ...debts, personalLoans: [] };
+  const totalDebt = Object.values(safeDebts).flat().reduce((s, d) => s + d.amount, 0);
+  const ccLimit = safeDebts.creditCards.reduce((s, d) => s + (d.limit ?? 0), 0);
+  const ccUsed = safeDebts.creditCards.reduce((s, d) => s + d.amount, 0);
   const ccUtil = pct(ccUsed, ccLimit);
 
   const openAdd = (sectionKey) => {
@@ -58,11 +67,11 @@ export default function Debt({ debts, setDebts }) {
       ...(interestRate !== undefined ? { interestRate } : {}),
       ...(payoffDate ? { payoffDate } : {}),
     };
-    const section = debts[modalSection];
+    const section = safeDebts[modalSection];
 
     if (editItem) {
       setDebts({
-        ...debts,
+        ...safeDebts,
         [modalSection]: section.map((d) =>
           d.id === editItem.id ? { ...d, ...newItem } : d
         ),
@@ -70,7 +79,7 @@ export default function Debt({ debts, setDebts }) {
     } else {
       const newId = Math.max(0, ...section.map((d) => d.id ?? 0)) + 1;
       setDebts({
-        ...debts,
+        ...safeDebts,
         [modalSection]: [...section, { id: newId, ...newItem }],
       });
     }
@@ -79,8 +88,8 @@ export default function Debt({ debts, setDebts }) {
 
   const remove = (sectionKey, id) => {
     setDebts({
-      ...debts,
-      [sectionKey]: debts[sectionKey].filter((d) => d.id !== id),
+      ...safeDebts,
+      [sectionKey]: safeDebts[sectionKey].filter((d) => d.id !== id),
     });
   };
 
@@ -88,8 +97,8 @@ export default function Debt({ debts, setDebts }) {
     const n = parseFloat(val);
     if (!isNaN(n)) {
       setDebts({
-        ...debts,
-        [sectionKey]: debts[sectionKey].map((d) => d.id === id ? { ...d, amount: n } : d),
+        ...safeDebts,
+        [sectionKey]: safeDebts[sectionKey].map((d) => d.id === id ? { ...d, amount: n } : d),
       });
     }
   };
@@ -109,11 +118,11 @@ export default function Debt({ debts, setDebts }) {
         </div>
         <div className="stat-card">
           <div className="stat-label">Vehicles</div>
-          <div className="stat-value">{fmt(debts.vehicles.reduce((s, d) => s + d.amount, 0))}</div>
+          <div className="stat-value">{fmt(safeDebts.vehicles.reduce((s, d) => s + d.amount, 0))}</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Student Loans</div>
-          <div className="stat-value">{fmt(debts.studentLoans.reduce((s, d) => s + d.amount, 0))}</div>
+          <div className="stat-value">{fmt(safeDebts.studentLoans.reduce((s, d) => s + d.amount, 0))}</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Credit Cards</div>
@@ -122,17 +131,17 @@ export default function Debt({ debts, setDebts }) {
         </div>
         <div className="stat-card">
           <div className="stat-label">Personal Loans</div>
-          <div className="stat-value">{fmt(debts.personalLoans.reduce((s, d) => s + d.amount, 0))}</div>
+          <div className="stat-value">{fmt(safeDebts.personalLoans.reduce((s, d) => s + d.amount, 0))}</div>
         </div>
       </div>
 
       {/* Debt sections */}
       {[...debtSections].sort((a, b) => {
-        const aLen = (debts[a.key] ?? []).length;
-        const bLen = (debts[b.key] ?? []).length;
+        const aLen = (safeDebts[a.key] ?? []).length;
+        const bLen = (safeDebts[b.key] ?? []).length;
         return (bLen > 0 ? 1 : 0) - (aLen > 0 ? 1 : 0);
       }).map((section) => {
-        const items = debts[section.key] ?? [];
+        const items = safeDebts[section.key] ?? [];
         const sectionTotal = items.reduce((s, d) => s + d.amount, 0);
         const color = debtColors[section.key];
 
