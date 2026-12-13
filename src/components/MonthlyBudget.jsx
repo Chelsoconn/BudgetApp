@@ -221,7 +221,6 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
           <h2>Monthly Budget</h2>
           <p>Track income, expenses, and savings month by month</p>
         </div>
-        <button className="btn-primary btn-sm" onClick={() => setShowAddMonth(true)}>+ Add Month</button>
       </div>
 
       {/* Current / Archived toggle + month selector */}
