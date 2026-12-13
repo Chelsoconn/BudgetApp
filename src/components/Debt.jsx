@@ -127,8 +127,12 @@ export default function Debt({ debts, setDebts }) {
       </div>
 
       {/* Debt sections */}
-      {debtSections.map((section) => {
-        const items = debts[section.key];
+      {[...debtSections].sort((a, b) => {
+        const aLen = (debts[a.key] ?? []).length;
+        const bLen = (debts[b.key] ?? []).length;
+        return (bLen > 0 ? 1 : 0) - (aLen > 0 ? 1 : 0);
+      }).map((section) => {
+        const items = debts[section.key] ?? [];
         const sectionTotal = items.reduce((s, d) => s + d.amount, 0);
         const color = debtColors[section.key];
 
