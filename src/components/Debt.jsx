@@ -21,7 +21,7 @@ export default function Debt({ debts, setDebts }) {
   const [showModal, setShowModal] = useState(false);
   const [modalSection, setModalSection] = useState('vehicles');
   const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ name: '', amount: '', limit: '' });
+  const [form, setForm] = useState({ name: '', amount: '', limit: '', monthlyPayment: '', interestRate: '', payoffDate: '' });
 
   // Ensure personalLoans exists in persisted data
   if (!debts.personalLoans) debts = { ...debts, personalLoans: [] };
@@ -33,14 +33,14 @@ export default function Debt({ debts, setDebts }) {
   const openAdd = (sectionKey) => {
     setModalSection(sectionKey);
     setEditItem(null);
-    setForm({ name: '', amount: '', limit: '' });
+    setForm({ name: '', amount: '', limit: '', monthlyPayment: '', interestRate: '', payoffDate: '' });
     setShowModal(true);
   };
 
   const openEdit = (sectionKey, item) => {
     setModalSection(sectionKey);
     setEditItem(item);
-    setForm({ name: item.name, amount: item.amount, limit: item.limit ?? '' });
+    setForm({ name: item.name, amount: item.amount, limit: item.limit ?? '', monthlyPayment: item.monthlyPayment ?? '', interestRate: item.interestRate ?? '', payoffDate: item.payoffDate ?? '' });
     setShowModal(true);
   };
 
@@ -48,7 +48,16 @@ export default function Debt({ debts, setDebts }) {
     if (!form.name || form.amount === '') return;
     const amount = parseFloat(form.amount);
     const limit = form.limit !== '' ? parseFloat(form.limit) : undefined;
-    const newItem = { name: form.name, amount, ...(limit !== undefined ? { limit } : {}) };
+    const monthlyPayment = form.monthlyPayment !== '' ? parseFloat(form.monthlyPayment) : undefined;
+    const interestRate = form.interestRate !== '' ? parseFloat(form.interestRate) : undefined;
+    const payoffDate = form.payoffDate || undefined;
+    const newItem = {
+      name: form.name, amount,
+      ...(limit !== undefined ? { limit } : {}),
+      ...(monthlyPayment !== undefined ? { monthlyPayment } : {}),
+      ...(interestRate !== undefined ? { interestRate } : {}),
+      ...(payoffDate ? { payoffDate } : {}),
+    };
     const section = debts[modalSection];
 
     if (editItem) {
@@ -164,12 +173,15 @@ export default function Debt({ debts, setDebts }) {
             )}
 
             {items.map((item) => (
-              <div key={item.id} className="debt-item">
-                <div style={{ flex: 1 }}>
+              <div key={item.id} className="debt-item" style={{ flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 140 }}>
                   <div className="font-semibold text-sm">{item.name}</div>
-                  {item.limit && (
-                    <div className="text-xs text-muted">Limit: {fmt(item.limit)}</div>
-                  )}
+                  <div className="flex gap-3 text-xs text-muted" style={{ marginTop: 2 }}>
+                    {item.monthlyPayment && <span>{fmt(item.monthlyPayment)}/mo</span>}
+                    {item.interestRate != null && <span>{item.interestRate}% APR</span>}
+                    {item.payoffDate && <span>Paid off: {item.payoffDate}</span>}
+                    {item.limit && <span>Limit: {fmt(item.limit)}</span>}
+                  </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <input
@@ -241,6 +253,34 @@ export default function Debt({ debts, setDebts }) {
                 />
               </div>
             )}
+            <div className="form-field">
+              <label className="form-label">Monthly Payment (optional)</label>
+              <input
+                type="number"
+                placeholder="0"
+                value={form.monthlyPayment}
+                onChange={(e) => setForm({ ...form, monthlyPayment: e.target.value })}
+              />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Interest Rate % (optional)</label>
+              <input
+                type="number"
+                step="0.01"
+                placeholder="e.g. 6.5"
+                value={form.interestRate}
+                onChange={(e) => setForm({ ...form, interestRate: e.target.value })}
+              />
+            </div>
+            <div className="form-field">
+              <label className="form-label">Payoff Date (optional, e.g. 08/28)</label>
+              <input
+                type="text"
+                placeholder="MM/YY"
+                value={form.payoffDate}
+                onChange={(e) => setForm({ ...form, payoffDate: e.target.value })}
+              />
+            </div>
             <div className="flex gap-2 justify-end mt-4">
               <button className="btn-ghost" onClick={() => setShowModal(false)}>Cancel</button>
               <button className="btn-primary" onClick={save}>
