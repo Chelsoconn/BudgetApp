@@ -28,14 +28,17 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
   // Dynamic year references
   const thisYear = curYear;
   const nextYear = curYear + 1;
+  const yearAfter = curYear + 2;
 
-  // End of current year
+  // End of each year
   const decThisIdx = allMonths.findIndex((m) => m.year === thisYear && m.name === 'December');
   const endOfThisYear = decThisIdx >= 0 ? allMonths[decThisIdx].monthFinal : 0;
 
-  // End of next year
   const decNextIdx = allMonths.findIndex((m) => m.year === nextYear && m.name === 'December');
   const endOfNextYear = decNextIdx >= 0 ? allMonths[decNextIdx].monthFinal : 0;
+
+  const decAfterIdx = allMonths.findIndex((m) => m.year === yearAfter && m.name === 'December');
+  const endOfYearAfter = decAfterIdx >= 0 ? allMonths[decAfterIdx].monthFinal : 0;
 
   // Average overage per month = end of next year / remaining months
   const currentKey = curYear * 12 + now.getMonth();
@@ -120,7 +123,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       )}
 
       {/* Top stats */}
-      <div className="grid-2 mb-4">
+      <div className="grid-3 mb-4">
         <div className="stat-card" style={{ borderColor: endOfThisYear >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
           <div className="stat-label">End of {thisYear}</div>
           <div className={`stat-value ${endOfThisYear >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfThisYear)}</div>
@@ -130,6 +133,11 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
           <div className="stat-label">End of {nextYear}</div>
           <div className={`stat-value ${endOfNextYear >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfNextYear)}</div>
           <div className="stat-sub">December {nextYear} final</div>
+        </div>
+        <div className="stat-card" style={{ borderColor: endOfYearAfter >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
+          <div className="stat-label">End of {yearAfter}</div>
+          <div className={`stat-value ${endOfYearAfter >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfYearAfter)}</div>
+          <div className="stat-sub">December {yearAfter} final</div>
         </div>
       </div>
       <div className="grid-2 mb-4">
