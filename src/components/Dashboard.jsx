@@ -303,7 +303,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
         // Surplus
         const surplusAfterTax = actualTakeHome - yearlyAfterTax;
-        const surplusGross = grossTotal - neededGross;
+        const surplusGross = surplusAfterTax / (1 - blendedTaxRate);
 
         return (
           <div className="card">
