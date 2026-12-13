@@ -289,11 +289,17 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
           s + m.paychecks.reduce((ps, p) => ps + p.amount, 0), 0);
         const actualMonthly = actualTakeHome / 12;
 
-        // Effective rate derived from gross vs actual paychecks
+        // Blended tax rate from individual rates (Brandon 18.68%, Chelsea 22.39%)
+        // weighted by gross income share
+        const bRate = 0.1868;
+        const cRate = 0.2239;
+        const blendedTaxRate = (225000 * bRate + 145000 * cRate) / grossTotal;
+
+        // Effective rate including pre-tax deductions (gross vs actual paychecks)
         const effectiveRate = (grossTotal - actualTakeHome) / grossTotal;
 
-        // Gross needed to cover lifestyle at this effective rate
-        const neededGross = yearlyAfterTax / (1 - effectiveRate);
+        // Gross needed uses blended TAX rate (not the higher effective rate that includes deductions)
+        const neededGross = yearlyAfterTax / (1 - blendedTaxRate);
 
         // Surplus
         const surplusAfterTax = actualTakeHome - yearlyAfterTax;
