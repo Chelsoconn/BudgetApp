@@ -206,12 +206,12 @@ export default function Debt({ debts, setDebts }) {
               </>
             )}
             <div style={{ marginTop: 8 }}>
-              <textarea
-                className="editable-amount"
-                placeholder="Add notes..."
+              <input
+                type="text"
+                placeholder="Add a note..."
                 value={safeDebts[`${section.key}Notes`] || ''}
                 onChange={(e) => setDebts({ ...safeDebts, [`${section.key}Notes`]: e.target.value })}
-                style={{ width: '100%', minHeight: 36, fontSize: 12, padding: '6px 8px', resize: 'vertical', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg)', color: 'var(--text)' }}
+                style={{ width: '100%', fontSize: 12, padding: '4px 0', border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent', color: 'var(--text-muted)', outline: 'none' }}
               />
             </div>
           </div>
