@@ -51,8 +51,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
   const now = new Date();
   const curMi = now.getMonth();
   const curYr = now.getFullYear();
-  // Use next year in Nov/Dec (current year paychecks being deleted), otherwise current year
-  const snapshotYr = curMi >= 10 ? curYr + 1 : curYr;
+  const snapshotYr = curYr + 1;
   const fullYear = months.filter(m => m.year === snapshotYr);
   const annualBrandon = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Brandon').reduce((s2, p) => s2 + p.amount, 0), 0);
   const annualChelsea = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Chelsea').reduce((s2, p) => s2 + p.amount, 0), 0);
