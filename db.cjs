@@ -191,6 +191,11 @@ async function loadDebts() {
       ...(r.payoff_date ? { payoffDate: r.payoff_date } : {}),
     });
   }
+  // Load section notes
+  try {
+    const { rows: noteRows } = await pool.query("SELECT value FROM budget_data WHERE key = 'debt_notes'");
+    if (noteRows.length > 0) Object.assign(result, noteRows[0].value);
+  } catch (e) { /* ignore if no notes yet */ }
   return result;
 }
 
@@ -309,6 +314,16 @@ async function saveDebts(debts) {
           [d.id, d.name, d.amount, type, d.limit || null, d.monthlyPayment || null, d.interestRate || null, d.payoffDate || null]);
       }
     }
+    // Save section notes
+    const notes = {};
+    for (const key of Object.keys(debts)) {
+      if (key.endsWith('Notes')) notes[key] = debts[key];
+    }
+    await client.query(
+      `INSERT INTO budget_data (key, value, updated_at) VALUES ('debt_notes', $1, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = NOW()`,
+      [JSON.stringify(notes)]
+    );
   });
 }
 
