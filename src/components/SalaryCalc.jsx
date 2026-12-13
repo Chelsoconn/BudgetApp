@@ -51,13 +51,10 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
   const now = new Date();
   const curMi = now.getMonth();
   const curYr = now.getFullYear();
-  const next12 = Array.from({ length: 12 }, (_, i) => {
-    const mi = (curMi + i) % 12;
-    const yr = curYr + Math.floor((curMi + i) / 12);
-    return months.find(m => m.name === monthNamesList[mi] && m.year === yr);
-  }).filter(Boolean);
-  const annualBrandon = next12.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Brandon').reduce((s2, p) => s2 + p.amount, 0), 0);
-  const annualChelsea = next12.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Chelsea').reduce((s2, p) => s2 + p.amount, 0), 0);
+  const nextYear = curYr + 1;
+  const fullYear = months.filter(m => m.year === nextYear);
+  const annualBrandon = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Brandon').reduce((s2, p) => s2 + p.amount, 0), 0);
+  const annualChelsea = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Chelsea').reduce((s2, p) => s2 + p.amount, 0), 0);
   const annualCombined = annualBrandon + annualChelsea;
   const monthlyAvgBrandon = annualBrandon / 12;
   const monthlyAvgChelsea = annualChelsea / 12;
