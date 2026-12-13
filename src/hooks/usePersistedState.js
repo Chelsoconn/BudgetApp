@@ -69,7 +69,12 @@ export function usePersistedState(key, defaultValue) {
         return res.json();
       })
       .then((serverData) => {
-        setState(serverData ?? defaultValue);
+        // Merge defaults for objects (ensures new keys like personalLoans exist)
+        const data = serverData ?? defaultValue;
+        const merged = (data && typeof data === 'object' && !Array.isArray(data) && typeof defaultValue === 'object' && !Array.isArray(defaultValue))
+          ? { ...defaultValue, ...data }
+          : data;
+        setState(merged);
         ready.current = true;
         setLoaded(true);
       })
