@@ -371,7 +371,15 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                     {(() => {
                       const bRate = 0.1868;
                       const cRate = 0.2239;
-                      return rawMonthsSnapshot.map((m, i) => {
+                      const monthNamesList = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+                      const curMi = now.getMonth();
+                      // 12 months starting from current month, spanning years
+                      const next12 = Array.from({ length: 12 }, (_, i) => {
+                        const mi = (curMi + i) % 12;
+                        const yr = curYear + Math.floor((curMi + i) / 12);
+                        return months.find(m => m.name === monthNamesList[mi] && m.year === yr);
+                      }).filter(Boolean);
+                      return next12.map((m, i) => {
                         const bTotal = m.paychecks.filter(p => p.person === 'Brandon').reduce((s, p) => s + p.amount, 0);
                         const cTotal = m.paychecks.filter(p => p.person === 'Chelsea').reduce((s, p) => s + p.amount, 0);
                         const afterTax = bTotal + cTotal;
@@ -380,7 +388,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                         const gross = bGross + cGross;
                         return (
                           <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, lineHeight: '18px' }}>
-                            <span className="text-muted">{m.name}</span>
+                            <span className="text-muted">{m.name} {m.year}</span>
                             <span style={{ textAlign: 'right' }}>
                               <span style={{ color: 'var(--green)' }}>B: {fmt(bTotal)}</span>
                               {' · '}
