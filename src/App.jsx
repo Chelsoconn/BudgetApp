@@ -129,6 +129,15 @@ function AuthenticatedApp({ onLogout }) {
     if (changed) setMonthsRaw(updated);
   }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // One-time fix: delete bad 2028 months so they regenerate correctly
+  useEffect(() => {
+    if (!allLoaded) return;
+    const bad2028 = months.filter(m => m.year === 2028 && (!m.expenses || m.expenses.length < 2));
+    if (bad2028.length > 0) {
+      setMonthsRaw(months.filter(m => m.year !== 2028));
+    }
+  }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Auto-generate next year(s) months from most recent full year template
   // Ensures both next year and year after exist (so we always have 2 years ahead)
   useEffect(() => {
