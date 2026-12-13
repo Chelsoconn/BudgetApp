@@ -78,6 +78,14 @@ function AuthenticatedApp({ onLogout }) {
     truckAllowance,
   });
 
+  // Ensure personalLoans exists in persisted debts
+  useEffect(() => {
+    if (!debtsLoaded) return;
+    if (!debts.personalLoans) {
+      setDebtsRaw({ ...debts, personalLoans: [] });
+    }
+  }, [debtsLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Wrap setters to auto-snapshot before changes
   const setBills = useCallback((v) => { snapshotBills(); setBillsRaw(v); }, [snapshotBills, setBillsRaw]);
   const setDebts = useCallback((v) => { snapshotDebts(); setDebtsRaw(v); }, [snapshotDebts, setDebtsRaw]);
