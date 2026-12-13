@@ -244,37 +244,6 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
           </div>
         </div>
 
-        {/* Credit utilization */}
-        <div className="card">
-          <div className="section-heading">💳 Credit Card Utilization</div>
-          <div className="flex justify-between mb-2">
-            <span className="text-muted text-sm">Used</span>
-            <span className="font-bold text-sm">{ccUtil}%</span>
-          </div>
-          <div className="progress-bar" style={{ height: 12 }}>
-            <div
-              className="progress-fill"
-              style={{
-                width: `${ccUtil}%`,
-                background: ccUtil > 70 ? 'var(--red)' : ccUtil > 30 ? 'var(--yellow)' : 'var(--green)',
-              }}
-            />
-          </div>
-          <div className="flex justify-between mt-2">
-            <span className="text-xs text-muted">{fmt(ccDebt)} used</span>
-            <span className="text-xs text-muted">{fmt(ccLimit)} total limit</span>
-          </div>
-          <div className="divider" />
-          {debts.creditCards.map((cc) => {
-            const u = pct(cc.amount, cc.limit ?? 1);
-            return (
-              <div key={cc.id} className="summary-row">
-                <span className="text-sm">{cc.name}</span>
-                <span className="text-sm font-semibold">{fmt(cc.amount)}{cc.limit ? ` / ${fmt(cc.limit)}` : ''}</span>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
 
