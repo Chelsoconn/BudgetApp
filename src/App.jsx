@@ -275,27 +275,6 @@ function AuthenticatedApp({ onLogout }) {
         </div>
         <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
           <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
-            Scenarios
-          </div>
-          <NavLink
-            to="/playgrounds"
-            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
-          >
-            <span className="nav-icon">{icons.playground}</span>
-            <span>What-If</span>
-            {playgrounds.length > 0 && (
-              <span style={{
-                marginLeft: 'auto', fontSize: 11, fontWeight: 700,
-                background: 'rgba(99,102,241,0.15)', color: 'var(--accent-hover)',
-                borderRadius: 999, padding: '1px 7px',
-              }}>
-                {playgrounds.length}
-              </span>
-            )}
-          </NavLink>
-        </div>
-        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
             Business
           </div>
           <NavLink
@@ -311,6 +290,27 @@ function AuthenticatedApp({ onLogout }) {
                 borderRadius: 999, padding: '1px 7px',
               }}>
                 {bizExpenses.items.length}
+              </span>
+            )}
+          </NavLink>
+        </div>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
+            Scenarios
+          </div>
+          <NavLink
+            to="/playgrounds"
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+          >
+            <span className="nav-icon">{icons.playground}</span>
+            <span>What-If</span>
+            {playgrounds.length > 0 && (
+              <span style={{
+                marginLeft: 'auto', fontSize: 11, fontWeight: 700,
+                background: 'rgba(99,102,241,0.15)', color: 'var(--accent-hover)',
+                borderRadius: 999, padding: '1px 7px',
+              }}>
+                {playgrounds.length}
               </span>
             )}
           </NavLink>
