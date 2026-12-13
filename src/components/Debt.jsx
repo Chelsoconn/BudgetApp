@@ -105,36 +105,50 @@ export default function Debt({ debts, setDebts }) {
       </div>
 
       {/* Summary stats */}
-      <div className="grid-4 mb-4">
-        <div className="stat-card">
-          <div className="stat-label">Total Debt (excl. house)</div>
-          <div className="stat-value text-red">{fmt(totalDebt)}</div>
-        </div>
-        {debtSections.slice(0, 3).map(section => {
-          const items = safeDebts[section.key] ?? [];
-          const sectionTotal = items.reduce((s, d) => s + d.amount, 0);
-          return (
-            <div key={section.key} className="stat-card">
-              <div className="stat-label">{section.label}</div>
-              <div className="stat-value">{fmt(sectionTotal)}</div>
-              {section.key === 'creditCards' && <div className="stat-sub">{ccUtil}% utilized</div>}
+      {(() => {
+        const houseOwed = (safeDebts.house ?? []).reduce((s, d) => s + d.amount, 0);
+        const houseVal = safeDebts.houseEstimatedValue || 0;
+        const equity = houseVal - houseOwed;
+        const netWorth = equity - totalDebt;
+        return (
+          <>
+            <div className="grid-4 mb-4">
+              <div className="stat-card" style={{ borderColor: netWorth >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
+                <div className="stat-label">Net Worth</div>
+                <div className={`stat-value ${netWorth >= 0 ? 'text-green' : 'text-red'}`}>{fmt(netWorth)}</div>
+                <div className="stat-sub">equity − debt</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Total Debt (excl. house)</div>
+                <div className="stat-value text-red">{fmt(totalDebt)}</div>
+              </div>
+              {debtSections.slice(0, 2).map(section => {
+                const items = safeDebts[section.key] ?? [];
+                const st = items.reduce((s, d) => s + d.amount, 0);
+                return (
+                  <div key={section.key} className="stat-card">
+                    <div className="stat-label">{section.label}</div>
+                    <div className="stat-value">{fmt(st)}</div>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
-      <div className="grid-4 mb-4">
-        {debtSections.slice(3).map(section => {
-          const items = safeDebts[section.key] ?? [];
-          const sectionTotal = items.reduce((s, d) => s + d.amount, 0);
-          return (
-            <div key={section.key} className="stat-card">
-              <div className="stat-label">{section.label}</div>
-              <div className="stat-value">{fmt(sectionTotal)}</div>
-              {section.key === 'creditCards' && <div className="stat-sub">{ccUtil}% utilized</div>}
+            <div className="grid-4 mb-4">
+              {debtSections.slice(2).map(section => {
+                const items = safeDebts[section.key] ?? [];
+                const st = items.reduce((s, d) => s + d.amount, 0);
+                return (
+                  <div key={section.key} className="stat-card">
+                    <div className="stat-label">{section.label}</div>
+                    <div className="stat-value">{fmt(st)}</div>
+                    {section.key === 'creditCards' && <div className="stat-sub">{ccUtil}% utilized</div>}
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
+          </>
+        );
+      })()}
 
       {/* Debt sections */}
       {[...debtSections].sort((a, b) => {
