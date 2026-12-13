@@ -24,6 +24,7 @@ export const initialBills = [
 ];
 
 export const initialDebts = {
+  house: [],
   vehicles: [
     { id: 1, name: 'Boat', amount: 12000 },
     { id: 2, name: 'Brinkley Camper', amount: 60500 },

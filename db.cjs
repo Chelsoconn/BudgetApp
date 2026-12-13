@@ -179,8 +179,8 @@ async function loadBills() {
 
 async function loadDebts() {
   const { rows } = await pool.query('SELECT * FROM debts ORDER BY id');
-  const result = { vehicles: [], studentLoans: [], creditCards: [], personalLoans: [], medicalDebt: [] };
-  const typeMap = { vehicle: 'vehicles', student_loan: 'studentLoans', credit_card: 'creditCards', personal_loan: 'personalLoans', medical: 'medicalDebt' };
+  const result = { house: [], vehicles: [], studentLoans: [], creditCards: [], personalLoans: [], medicalDebt: [] };
+  const typeMap = { house: 'house', vehicle: 'vehicles', student_loan: 'studentLoans', credit_card: 'creditCards', personal_loan: 'personalLoans', medical: 'medicalDebt' };
   for (const r of rows) {
     const arr = result[typeMap[r.debt_type]];
     if (arr) arr.push({
@@ -307,7 +307,7 @@ async function saveDebts(debts) {
   await withTransaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(1003)');
     await client.query('DELETE FROM debts');
-    const types = { vehicles: 'vehicle', studentLoans: 'student_loan', creditCards: 'credit_card', personalLoans: 'personal_loan', medicalDebt: 'medical' };
+    const types = { house: 'house', vehicles: 'vehicle', studentLoans: 'student_loan', creditCards: 'credit_card', personalLoans: 'personal_loan', medicalDebt: 'medical' };
     for (const [key, type] of Object.entries(types)) {
       for (const d of (debts[key] || [])) {
         await client.query('INSERT INTO debts (app_id, name, amount, debt_type, credit_limit, monthly_payment, interest_rate, payoff_date) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',

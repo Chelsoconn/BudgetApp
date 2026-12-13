@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fmt, pct } from '../utils/format';
 
 const debtSections = [
+  { key: 'house', label: 'House', icon: '🏠', hasLimit: false, excludeFromTotal: true },
   { key: 'vehicles', label: 'Vehicles', icon: '🚗', hasLimit: false },
   { key: 'studentLoans', label: 'Student Loans', icon: '🎓', hasLimit: false },
   { key: 'creditCards', label: 'Credit Cards', icon: '💳', hasLimit: true },
@@ -10,6 +11,7 @@ const debtSections = [
 ];
 
 const debtColors = {
+  house: '#3b82f6',
   vehicles: '#f97316',
   studentLoans: '#8b5cf6',
   creditCards: '#ef4444',
@@ -22,9 +24,11 @@ export default function Debt({ debts, setDebts }) {
   const [modalSection, setModalSection] = useState('vehicles');
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState({ name: '', amount: '', limit: '', monthlyPayment: '', interestRate: '', payoffDate: '' });
-  // Safe reference that always has personalLoans (merged from defaults at load)
-  const safeDebts = { ...debts, personalLoans: debts.personalLoans ?? [] };
-  const totalDebt = Object.values(safeDebts).flat().filter(d => d && typeof d === 'object' && typeof d.amount === 'number').reduce((s, d) => s + d.amount, 0);
+  // Safe reference that always has all sections
+  const safeDebts = { ...debts, personalLoans: debts.personalLoans ?? [], house: debts.house ?? [] };
+  // Total debt excludes sections marked excludeFromTotal (house)
+  const excludeKeys = new Set(debtSections.filter(s => s.excludeFromTotal).map(s => s.key));
+  const totalDebt = debtSections.filter(s => !s.excludeFromTotal).reduce((s, sec) => s + (safeDebts[sec.key] ?? []).reduce((s2, d) => s2 + d.amount, 0), 0);
   const ccLimit = safeDebts.creditCards.reduce((s, d) => s + (d.limit ?? 0), 0);
   const ccUsed = safeDebts.creditCards.reduce((s, d) => s + d.amount, 0);
   const ccUtil = pct(ccUsed, ccLimit);
@@ -103,7 +107,7 @@ export default function Debt({ debts, setDebts }) {
       {/* Summary stats */}
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${debtSections.length + 1}, 1fr)`, gap: 12, marginBottom: 16 }}>
         <div className="stat-card">
-          <div className="stat-label">Total Debt</div>
+          <div className="stat-label">Total Debt (excl. house)</div>
           <div className="stat-value text-red">{fmt(totalDebt)}</div>
         </div>
         {debtSections.map(section => {
