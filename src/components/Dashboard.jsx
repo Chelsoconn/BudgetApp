@@ -140,21 +140,20 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
           <div className="stat-sub">December {yearAfter} final</div>
         </div>
       </div>
-      <div className="grid-2 mb-4">
-        <div className="stat-card">
-          <div className="stat-label">{currentMonth?.name} {currentMonth?.year} Final</div>
-          <div className={`stat-value ${currentFin.monthFinal >= 0 ? 'text-green' : 'text-red'}`}>
-            {fmt(currentFin.monthFinal)}
-          </div>
-          <div className="stat-sub">current month net</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Avg Overage / Month</div>
-          <div className={`stat-value ${avgPerMonth >= 0 ? 'text-green' : 'text-red'}`}>
-            {fmt(avgPerMonth)}
-          </div>
-          <div className="stat-sub">{fmt(endOfNextYear)} ÷ {remainingMonths} months to Dec '{String(nextYear).slice(-2)}</div>
-        </div>
+      <div className="grid-3 mb-4">
+        {[thisYear, nextYear, yearAfter].map(yr => {
+          const yrMonths = allMonths.filter(m => m.year === yr);
+          const avg = yrMonths.length > 0 ? yrMonths.reduce((s, m) => s + m.difference, 0) / yrMonths.length : 0;
+          return (
+            <div key={yr} className="stat-card">
+              <div className="stat-label">Avg Overage / Month ({yr})</div>
+              <div className={`stat-value ${avg >= 0 ? 'text-green' : 'text-red'}`}>
+                {fmt(avg)}
+              </div>
+              <div className="stat-sub">{yrMonths.length} months</div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Net savings projection */}
