@@ -8,7 +8,18 @@ export function computeMonthFinancials(month, bills, carryoverIn = 0) {
   const billOverrides = month.billOverrides ?? {};
 
   const billAmount = (bill) => billOverrides[bill.id] ?? bill.amount;
-  const activeBillsTotal = bills.filter((b) => !paidBills.has(b.id)).reduce((s, b) => s + billAmount(b), 0);
+  // Filter out bills past their end date
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const monthKey = (month.year ?? 0) * 12 + monthNames.indexOf(month.name);
+  const isBillActive = (b) => {
+    if (!b.endDate) return true;
+    const [mm, yy] = b.endDate.split('/').map(Number);
+    if (!mm || !yy) return true;
+    const endYear = yy < 100 ? 2000 + yy : yy;
+    const endKey = endYear * 12 + (mm - 1);
+    return monthKey <= endKey;
+  };
+  const activeBillsTotal = bills.filter((b) => !paidBills.has(b.id) && isBillActive(b)).reduce((s, b) => s + billAmount(b), 0);
 
   const totalIncome = month.paychecks.reduce((s, p) => s + p.amount, 0);
   const bankBalance = month.bankBalance ?? 0;

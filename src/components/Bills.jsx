@@ -17,13 +17,13 @@ export default function Bills({ bills, setBills }) {
 
   const openAdd = () => {
     setEditBill(null);
-    setForm({ name: '', amount: '', category: 'Other' });
+    setForm({ name: '', amount: '', category: 'Other', endDate: '' });
     setShowModal(true);
   };
 
   const openEdit = (bill) => {
     setEditBill(bill);
-    setForm({ name: bill.name, amount: bill.amount, category: bill.category });
+    setForm({ name: bill.name, amount: bill.amount, category: bill.category, endDate: bill.endDate || '' });
     setShowModal(true);
   };
 
@@ -31,10 +31,10 @@ export default function Bills({ bills, setBills }) {
     if (!form.name || !form.amount) return;
     const amount = parseFloat(form.amount);
     if (editBill) {
-      setBills(bills.map((b) => b.id === editBill.id ? { ...b, ...form, amount } : b));
+      setBills(bills.map((b) => b.id === editBill.id ? { ...b, ...form, amount, endDate: form.endDate || undefined } : b));
     } else {
       const newId = Math.max(0, ...bills.map((b) => b.id)) + 1;
-      setBills([...bills, { id: newId, name: form.name, amount, category: form.category }]);
+      setBills([...bills, { id: newId, name: form.name, amount, category: form.category, endDate: form.endDate || undefined }]);
     }
     setShowModal(false);
   };
@@ -103,6 +103,7 @@ export default function Bills({ bills, setBills }) {
               <th>Category</th>
               <th className="text-right">Monthly</th>
               <th className="text-right">Yearly</th>
+              <th className="text-right">Ends</th>
               <th></th>
             </tr>
           </thead>
@@ -135,6 +136,16 @@ export default function Bills({ bills, setBills }) {
                 <td className="text-right text-muted text-sm">
                   {fmt(bill.amount * 12)}
                 </td>
+                <td className="text-right">
+                  <input
+                    className="editable-amount"
+                    type="text"
+                    placeholder="MM/YY"
+                    value={bill.endDate || ''}
+                    onChange={(e) => setBills(bills.map(b => b.id === bill.id ? { ...b, endDate: e.target.value || undefined } : b))}
+                    style={{ width: 60, textAlign: 'center', fontSize: 12 }}
+                  />
+                </td>
                 <td>
                   <div className="flex gap-1 justify-end">
                     <button className="btn-icon" title="Edit" onClick={() => openEdit(bill)}>✏️</button>
@@ -155,6 +166,7 @@ export default function Bills({ bills, setBills }) {
               <td className="text-right font-bold text-muted text-sm" style={{ borderTop: '2px solid var(--border)', paddingTop: 12 }}>
                 {fmt(filtered.reduce((s, b) => s + b.amount, 0) * 12)}
               </td>
+              <td style={{ borderTop: '2px solid var(--border)' }} />
               <td style={{ borderTop: '2px solid var(--border)' }} />
             </tr>
           </tfoot>
@@ -216,6 +228,15 @@ export default function Bills({ bills, setBills }) {
                 placeholder="0"
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              />
+            </div>
+            <div className="form-field">
+              <label className="form-label">End Date (MM/YY) — last month this bill applies</label>
+              <input
+                type="text"
+                placeholder="e.g. 09/28 (leave blank for no end)"
+                value={form.endDate}
+                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
               />
             </div>
             <div className="form-field">
