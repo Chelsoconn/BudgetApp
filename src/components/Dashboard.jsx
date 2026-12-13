@@ -220,31 +220,6 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
         );
       })()}
 
-      <div className="grid-2 mb-4">
-        {/* Bills by Category */}
-        <div className="card">
-          <div className="section-heading">🏷️ Bills by Category</div>
-          <div className="donut-legend">
-            {categoryList.map(([cat, amt]) => (
-              <div key={cat} className="donut-legend-item">
-                <span className="cat-dot" style={{ background: categoryColors[cat] ?? '#6b7280' }} />
-                <span className="flex-1 text-sm">{cat}</span>
-                <span className="text-sm font-semibold">{fmt(amt)}</span>
-                <div className="donut-legend-bar" style={{ width: 80 }}>
-                  <div
-                    className="donut-legend-fill"
-                    style={{
-                      width: `${pct(amt, totalBills)}%`,
-                      background: categoryColors[cat] ?? '#6b7280',
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-      </div>
 
 
       {/* Yearly Lifestyle Cost Analysis */}
