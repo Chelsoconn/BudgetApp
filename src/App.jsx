@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import './App.css';
-import { initialBills, initialDebts, initialMonths, brandonSmall, brandonBig, chelseaPaycheck, truckAllowance } from './data/budgetData';
+import { initialBills, initialDebts, initialMonths, brandonSmall, brandonBig, chelseaPaycheck, truckAllowance, generatePaychecks } from './data/budgetData';
 import { usePersistedState, useSaveStatus } from './hooks/usePersistedState';
 import Dashboard from './components/Dashboard';
 import Bills from './components/Bills';
@@ -127,6 +127,50 @@ function AuthenticatedApp({ onLogout }) {
       return m;
     });
     if (changed) setMonthsRaw(updated);
+  }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-generate next year's months from current year template
+  // Runs once when data loads — if next year has no months, clone from current year
+  useEffect(() => {
+    if (!allLoaded) return;
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const nextYear = curYear + 1;
+    const hasNextYear = months.some(m => m.year === nextYear);
+    if (hasNextYear) return;
+
+    const templateMonths = months.filter(m => m.year === curYear);
+    if (templateMonths.length === 0) return;
+
+    const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const maxId = Math.max(0, ...months.map(m => m.id));
+    const excludeLabels = ['teeth', 'house', 'cc'];
+
+    const newMonths = monthNames.map((name, mi) => {
+      const template = templateMonths.find(m => m.name === name);
+      const expenses = template
+        ? (template.expenses ?? []).map(e => ({ ...e }))
+        : [{ label: 'Spending', amount: 2150 }];
+      // Copy adjustments from template, excluding teeth/house/cc
+      const adjustments = template
+        ? (template.adjustments ?? []).filter(a => {
+            const label = (a.label || '').toLowerCase();
+            return !excludeLabels.some(ex => label.includes(ex));
+          }).map(a => ({ ...a }))
+        : [];
+      const notes = template?.notes ?? '';
+      return {
+        id: maxId + mi + 1,
+        name,
+        year: nextYear,
+        expenses,
+        paychecks: generatePaychecks(nextYear, mi),
+        adjustments,
+        notes,
+      };
+    });
+
+    setMonthsRaw([...months, ...newMonths]);
   }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!allLoaded) {

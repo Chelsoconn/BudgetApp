@@ -85,7 +85,7 @@ function daysSinceEpoch(y, m, d) {
 // Pattern: S(0), B(1), S(2), repeating → S, B, S, S, B, S, ...
 const cycleRefDays = daysSinceEpoch(2026, 3, 3);
 
-function generatePaychecks(year, monthIdx) {
+export function generatePaychecks(year, monthIdx) {
   const paychecks = [];
   const mm = pad(monthIdx + 1);
   const dim = daysInMonth(year, monthIdx);

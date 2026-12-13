@@ -25,19 +25,23 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
   const currentCarryover = computeCarryover(months, bills, curIdx >= 0 ? curIdx : 0);
   const currentFin = computeMonthFinancials(currentMonth, bills, currentCarryover);
 
-  // End of Dec 2026
-  const dec2026Idx = allMonths.findIndex((m) => m.year === 2026 && m.name === 'December');
-  const endOf2026 = dec2026Idx >= 0 ? allMonths[dec2026Idx].monthFinal : 0;
+  // Dynamic year references
+  const thisYear = curYear;
+  const nextYear = curYear + 1;
 
-  // End of Dec 2027
-  const dec2027Idx = allMonths.findIndex((m) => m.year === 2027 && m.name === 'December');
-  const endOf2027 = dec2027Idx >= 0 ? allMonths[dec2027Idx].monthFinal : 0;
+  // End of current year
+  const decThisIdx = allMonths.findIndex((m) => m.year === thisYear && m.name === 'December');
+  const endOfThisYear = decThisIdx >= 0 ? allMonths[decThisIdx].monthFinal : 0;
 
-  // Average overage per month = end of Dec 2027 / remaining months (current month through Dec 2027)
+  // End of next year
+  const decNextIdx = allMonths.findIndex((m) => m.year === nextYear && m.name === 'December');
+  const endOfNextYear = decNextIdx >= 0 ? allMonths[decNextIdx].monthFinal : 0;
+
+  // Average overage per month = end of next year / remaining months
   const currentKey = curYear * 12 + now.getMonth();
-  const dec2027Key = 2027 * 12 + 11;
-  const remainingMonths = Math.max(1, dec2027Key - currentKey + 1);
-  const avgPerMonth = endOf2027 / remainingMonths;
+  const decNextKey = nextYear * 12 + 11;
+  const remainingMonths = Math.max(1, decNextKey - currentKey + 1);
+  const avgPerMonth = endOfNextYear / remainingMonths;
 
   // Savings projection data — only current month and forward
   const savingsData = allMonths
@@ -117,15 +121,15 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
       {/* Top stats */}
       <div className="grid-2 mb-4">
-        <div className="stat-card" style={{ borderColor: endOf2026 >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
-          <div className="stat-label">End of 2026</div>
-          <div className={`stat-value ${endOf2026 >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOf2026)}</div>
-          <div className="stat-sub">December 2026 final</div>
+        <div className="stat-card" style={{ borderColor: endOfThisYear >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
+          <div className="stat-label">End of {thisYear}</div>
+          <div className={`stat-value ${endOfThisYear >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfThisYear)}</div>
+          <div className="stat-sub">December {thisYear} final</div>
         </div>
-        <div className="stat-card" style={{ borderColor: endOf2027 >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
-          <div className="stat-label">End of 2027</div>
-          <div className={`stat-value ${endOf2027 >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOf2027)}</div>
-          <div className="stat-sub">December 2027 final</div>
+        <div className="stat-card" style={{ borderColor: endOfNextYear >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
+          <div className="stat-label">End of {nextYear}</div>
+          <div className={`stat-value ${endOfNextYear >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfNextYear)}</div>
+          <div className="stat-sub">December {nextYear} final</div>
         </div>
       </div>
       <div className="grid-2 mb-4">
@@ -141,7 +145,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
           <div className={`stat-value ${avgPerMonth >= 0 ? 'text-green' : 'text-red'}`}>
             {fmt(avgPerMonth)}
           </div>
-          <div className="stat-sub">{fmt(endOf2027)} ÷ {remainingMonths} months to Dec '27</div>
+          <div className="stat-sub">{fmt(endOfNextYear)} ÷ {remainingMonths} months to Dec '{String(nextYear).slice(-2)}</div>
         </div>
       </div>
 
@@ -179,8 +183,8 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       {/* Monthly Bills + Avg Spending */}
       {(() => {
         const monthNamesArr = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-        const startKey = 2026 * 12 + 10; // Nov 2026
-        const endKey = 2027 * 12 + 10;   // Nov 2027
+        const startKey = (thisYear - 1) * 12 + 10; // Nov prior year
+        const endKey = thisYear * 12 + 10;       // Nov current year
         const rangeMonths = months.filter(m => {
           const k = m.year * 12 + monthNamesArr.indexOf(m.name);
           return k >= startKey && k <= endKey;
@@ -197,7 +201,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
             <div className="stat-card">
               <div className="stat-label">Avg Monthly Spending</div>
               <div className="stat-value">{fmt(avgSpending)}</div>
-              <div className="stat-sub">Nov '26 – Nov '27 ({rangeMonths.length} months)</div>
+              <div className="stat-sub">Nov '{String(thisYear - 1).slice(-2)} – Nov '{String(thisYear).slice(-2)} ({rangeMonths.length} months)</div>
             </div>
           </div>
         );
@@ -263,19 +267,20 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
       {/* Yearly Lifestyle Cost Analysis */}
       {(() => {
-        // Sum all expenses from 2027 months (bills + spending + extras + adjustments)
-        // Excludes only Kelly/Tami payback from the needed amount
-        const months2027 = allMonths.filter(m => m.year === 2027);
-        const rawMonths2027 = months.filter(m => m.year === 2027);
-        const yearlyExpenses = months2027.reduce((s, m) => s + m.totalExpenses, 0);
+        // Sum all expenses from next year's months (bills + spending + extras + adjustments)
+        // Excludes only Kelly/Tami/House/CC from the needed amount
+        const snapshotYear = nextYear;
+        const monthsSnapshot = allMonths.filter(m => m.year === snapshotYear);
+        const rawMonthsSnapshot = months.filter(m => m.year === snapshotYear);
+        const yearlyExpenses = monthsSnapshot.reduce((s, m) => s + m.totalExpenses, 0);
         // Include negative adjustments as expenses (they reduce surplus),
         // but exclude Kelly/Tami payback
-        const yearlyAdjustments = rawMonths2027.reduce((s, m) => {
+        const yearlyAdjustments = rawMonthsSnapshot.reduce((s, m) => {
           return s + (m.adjustments ?? []).reduce((sum, a) => {
             const label = (a.label || '').toLowerCase();
             if (label.includes('kelly') || label.includes('tami') || label.includes('house') || label === 'cc') return sum;
-            // Negative adjustments = expenses, positive = income/refunds
-            // We subtract negative adjustments (they cost money)
+            // Negative adjustments = money owed (expenses)
+            // Positive adjustments = money coming back (not an expense)
             return sum + (a.amount < 0 ? Math.abs(a.amount) : 0);
           }, 0);
         }, 0);
@@ -284,8 +289,8 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
         // Gross income: Brandon $225k + Chelsea $145k = $370k
         const grossTotal = 370000;
 
-        // Actual take-home: sum all 2027 paychecks (already after-tax, includes truck allowance)
-        const actualTakeHome = rawMonths2027.reduce((s, m) =>
+        // Actual take-home: sum all snapshot year paychecks (already after-tax, includes truck allowance)
+        const actualTakeHome = rawMonthsSnapshot.reduce((s, m) =>
           s + m.paychecks.reduce((ps, p) => ps + p.amount, 0), 0);
         const actualMonthly = actualTakeHome / 12;
 
@@ -307,7 +312,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
         return (
           <div className="card">
-            <div className="section-heading">💰 Yearly Lifestyle Cost (2027 Snapshot)</div>
+            <div className="section-heading">💰 Yearly Lifestyle Cost ({snapshotYear} Snapshot)</div>
             <div className="grid-3 mb-4" style={{ gap: 12 }}>
               <div className="stat-card">
                 <div className="stat-label">After-Tax Needed</div>
@@ -338,7 +343,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
               </div>
               <div className="divider" style={{ margin: '4px 0' }} />
               <div className="flex justify-between">
-                <span className="font-bold">Actual take-home (2027 paychecks)</span>
+                <span className="font-bold">Actual take-home ({snapshotYear} paychecks)</span>
                 <span className="font-bold text-green">{fmt(actualTakeHome)}</span>
               </div>
               <div className="flex justify-between">
@@ -357,7 +362,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                     {(() => {
                       const bRate = 0.1868;
                       const cRate = 0.2239;
-                      return rawMonths2027.map((m, i) => {
+                      return rawMonthsSnapshot.map((m, i) => {
                         const bTotal = m.paychecks.filter(p => p.person === 'Brandon').reduce((s, p) => s + p.amount, 0);
                         const cTotal = m.paychecks.filter(p => p.person === 'Chelsea').reduce((s, p) => s + p.amount, 0);
                         const afterTax = bTotal + cTotal;
