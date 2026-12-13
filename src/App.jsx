@@ -142,8 +142,22 @@ function AuthenticatedApp({ onLogout }) {
     let changed = false;
 
     // Generate for next year and year after (always have current + 2 years)
+    // Also regenerate if paychecks have wrong amounts (migration fix)
+    const bSmall = paycheckConfig.brandonSmall ?? brandonSmall;
+    const cPay = paycheckConfig.chelseaPay ?? chelseaPaycheck;
     for (const targetYear of [curYear + 1, curYear + 2]) {
-      if (updated.some(m => m.year === targetYear)) continue;
+      const existing = updated.filter(m => m.year === targetYear);
+      // Check if existing months have correct paycheck amounts
+      const needsRegen = existing.length > 0 && existing.some(m => {
+        const chelseaCheck = m.paychecks.find(p => p.person === 'Chelsea');
+        return chelseaCheck && Math.abs(chelseaCheck.amount - cPay) > 1;
+      });
+      if (needsRegen) {
+        updated = updated.filter(m => m.year !== targetYear);
+        changed = true;
+      } else if (existing.length > 0) {
+        continue;
+      }
 
       // Use the year before target as template
       const templateYear = targetYear - 1;
@@ -168,7 +182,16 @@ function AuthenticatedApp({ onLogout }) {
           name,
           year: targetYear,
           expenses,
-          paychecks: generatePaychecks(targetYear, mi),
+          paychecks: generatePaychecks(targetYear, mi).map(p => {
+            if (p.person === 'Brandon') {
+              const base = p.type === 'big' ? (paycheckConfig.brandonBig ?? brandonBig) : (paycheckConfig.brandonSmall ?? brandonSmall);
+              return p.hasTruck
+                ? { ...p, amount: base + (paycheckConfig.truckAllowance ?? truckAllowance) }
+                : { ...p, amount: base };
+            }
+            if (p.person === 'Chelsea') return { ...p, amount: paycheckConfig.chelseaPay ?? chelseaPaycheck };
+            return p;
+          }),
           adjustments,
           notes,
         };
