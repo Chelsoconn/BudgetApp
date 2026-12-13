@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { fmt, pct } from '../utils/format';
 
 const debtSections = [
