@@ -126,30 +126,6 @@ export default function Debt({ debts, setDebts }) {
         </div>
       </div>
 
-      {/* Credit utilization bar */}
-      <div className="card mb-4">
-        <div className="section-heading">💳 Credit Card Utilization</div>
-        <div className="flex justify-between text-sm mb-2">
-          <span className="text-muted">Balance: <strong style={{ color: 'var(--text)' }}>{fmt(ccUsed)}</strong></span>
-          <span className="text-muted">Limit: <strong style={{ color: 'var(--text)' }}>{fmt(ccLimit)}</strong></span>
-          <span
-            className="font-bold"
-            style={{ color: ccUtil > 70 ? 'var(--red)' : ccUtil > 30 ? 'var(--yellow)' : 'var(--green)' }}
-          >
-            {ccUtil}% used
-          </span>
-        </div>
-        <div className="progress-bar" style={{ height: 12 }}>
-          <div
-            className="progress-fill"
-            style={{
-              width: `${ccUtil}%`,
-              background: ccUtil > 70 ? 'var(--red)' : ccUtil > 30 ? 'var(--yellow)' : 'var(--green)',
-            }}
-          />
-        </div>
-      </div>
-
       {/* Debt sections */}
       {debtSections.map((section) => {
         const items = debts[section.key];
