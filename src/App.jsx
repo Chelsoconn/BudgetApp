@@ -129,48 +129,56 @@ function AuthenticatedApp({ onLogout }) {
     if (changed) setMonthsRaw(updated);
   }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-generate next year's months from current year template
-  // Runs once when data loads — if next year has no months, clone from current year
+  // Auto-generate next year(s) months from most recent full year template
+  // Ensures both next year and year after exist (so we always have 2 years ahead)
   useEffect(() => {
     if (!allLoaded) return;
     const now = new Date();
     const curYear = now.getFullYear();
-    const nextYear = curYear + 1;
-    const hasNextYear = months.some(m => m.year === nextYear);
-    if (hasNextYear) return;
-
-    const templateMonths = months.filter(m => m.year === curYear);
-    if (templateMonths.length === 0) return;
-
     const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    const maxId = Math.max(0, ...months.map(m => m.id));
     const excludeLabels = ['teeth', 'house', 'cc'];
 
-    const newMonths = monthNames.map((name, mi) => {
-      const template = templateMonths.find(m => m.name === name);
-      const expenses = template
-        ? (template.expenses ?? []).map(e => ({ ...e }))
-        : [{ label: 'Spending', amount: 2150 }];
-      // Copy adjustments from template, excluding teeth/house/cc
-      const adjustments = template
-        ? (template.adjustments ?? []).filter(a => {
-            const label = (a.label || '').toLowerCase();
-            return !excludeLabels.some(ex => label.includes(ex));
-          }).map(a => ({ ...a }))
-        : [];
-      const notes = template?.notes ?? '';
-      return {
-        id: maxId + mi + 1,
-        name,
-        year: nextYear,
-        expenses,
-        paychecks: generatePaychecks(nextYear, mi),
-        adjustments,
-        notes,
-      };
-    });
+    let updated = [...months];
+    let changed = false;
 
-    setMonthsRaw([...months, ...newMonths]);
+    // Generate for next year and year after (always have current + 2 years)
+    for (const targetYear of [curYear + 1, curYear + 2]) {
+      if (updated.some(m => m.year === targetYear)) continue;
+
+      // Use the year before target as template
+      const templateYear = targetYear - 1;
+      const templateMonths = updated.filter(m => m.year === templateYear);
+      if (templateMonths.length === 0) continue;
+
+      const maxId = Math.max(0, ...updated.map(m => m.id));
+      const newMonths = monthNames.map((name, mi) => {
+        const template = templateMonths.find(m => m.name === name);
+        const expenses = template
+          ? (template.expenses ?? []).map(e => ({ ...e }))
+          : [{ label: 'Spending', amount: 2150 }];
+        const adjustments = template
+          ? (template.adjustments ?? []).filter(a => {
+              const label = (a.label || '').toLowerCase();
+              return !excludeLabels.some(ex => label.includes(ex));
+            }).map(a => ({ ...a }))
+          : [];
+        const notes = template?.notes ?? '';
+        return {
+          id: maxId + mi + 1,
+          name,
+          year: targetYear,
+          expenses,
+          paychecks: generatePaychecks(targetYear, mi),
+          adjustments,
+          notes,
+        };
+      });
+
+      updated = [...updated, ...newMonths];
+      changed = true;
+    }
+
+    if (changed) setMonthsRaw(updated);
   }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!allLoaded) {
