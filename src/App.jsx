@@ -34,8 +34,8 @@ const NAV_TOP = [
 const NAV_BUDGET = [
   { path: '/monthly', label: 'Monthly', icon: icons.monthly },
   { path: '/bills', label: 'Bills', icon: icons.bills },
-  { path: '/debt', label: 'Debt', icon: icons.debt },
   { path: '/salary', label: 'Salary', icon: icons.salary },
+  { path: '/debt', label: 'Debt', icon: icons.debt },
 ];
 
 function App() {
