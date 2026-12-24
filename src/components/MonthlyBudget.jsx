@@ -736,11 +736,28 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
         {(month.adjustments ?? []).length === 0 && <p className="text-muted text-sm">No adjustments this month</p>}
         {(month.adjustments ?? []).map((a, i) => (
           <div key={i} className="summary-row">
-            <span className="text-sm">{a.label}</span>
+            <input
+              type="text"
+              value={a.label}
+              onChange={(e) => {
+                const updated = [...(month.adjustments ?? [])];
+                updated[i] = { ...updated[i], label: e.target.value };
+                updateMonth({ adjustments: updated });
+              }}
+              style={{ flex: 1, border: 'none', borderBottom: '1px solid var(--border)', background: 'transparent', color: 'var(--text)', fontSize: 13, padding: '2px 0' }}
+            />
             <div className="flex items-center gap-3">
-              <span className={`font-semibold ${a.amount >= 0 ? 'text-green' : 'text-red'}`}>
-                {a.amount >= 0 ? '+' : ''}{fmt(a.amount)}
-              </span>
+              <input
+                type="number"
+                className="editable-amount"
+                value={a.amount}
+                onChange={(e) => {
+                  const updated = [...(month.adjustments ?? [])];
+                  updated[i] = { ...updated[i], amount: parseFloat(e.target.value) || 0 };
+                  updateMonth({ adjustments: updated });
+                }}
+                style={{ width: 88, color: a.amount >= 0 ? 'var(--green)' : 'var(--red)' }}
+              />
               <button className="btn-danger btn-sm" onClick={() => removeAdj(i)}>✕</button>
             </div>
           </div>
