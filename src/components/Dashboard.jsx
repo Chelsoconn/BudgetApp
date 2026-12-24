@@ -142,17 +142,19 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       </div>
       <div className="grid-3 mb-4">
         {[[thisYear, endOfThisYear], [nextYear, endOfNextYear], [yearAfter, endOfYearAfter]].map(([yr, endVal]) => {
-          // Months from now until Dec of that year
-          const decKey = yr * 12 + 11;
-          const monthsAway = Math.max(1, decKey - currentKey + 1);
-          const avg = endVal / monthsAway;
+          // Days from today until Dec 31 of that year
+          const endDate = new Date(yr, 11, 31);
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const daysLeft = Math.max(1, Math.ceil((endDate - today) / (1000 * 60 * 60 * 24)) + 1);
+          const monthsLeft = daysLeft / 30.44; // avg days per month
+          const avg = endVal / monthsLeft;
           return (
             <div key={yr} className="stat-card">
               <div className="stat-label">Avg Overage / Month ({yr})</div>
               <div className={`stat-value ${avg >= 0 ? 'text-green' : 'text-red'}`}>
                 {fmt(avg)}
               </div>
-              <div className="stat-sub">{fmt(endVal)} ÷ {monthsAway} months</div>
+              <div className="stat-sub">{fmt(endVal)} ÷ {monthsLeft.toFixed(1)} months ({daysLeft} days)</div>
             </div>
           );
         })}
