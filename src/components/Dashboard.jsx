@@ -146,7 +146,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
           const endDate = new Date(yr, 11, 31);
           const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
           const daysLeft = Math.max(1, Math.ceil((endDate - today) / (1000 * 60 * 60 * 24)) + 1);
-          const monthsLeft = daysLeft / 30.44; // avg days per month
+          const monthsLeft = Math.max(1, daysLeft / 30.44); // avg days per month, min 1
           const avg = endVal / monthsLeft;
           return (
             <div key={yr} className="stat-card">
