@@ -50,7 +50,6 @@ for (let d = 1; d <= 11; d++) addOff(2026, 7, d);  // Aug 1-11
 // Days off
 addOff(2026, 8, 7);   // Labor Day
 addOff(2026, 8, 21);  // Yom Kippur / Student Holiday
-addOff(2026, 9, 2);   // Student Holiday
 addOff(2026, 9, 9);   // Student Holiday (conferences)
 addOff(2026, 9, 12);  // Columbus Day
 addOff(2026, 9, 30);  // Student Holiday / Staff PD
@@ -71,16 +70,47 @@ addOff(2027, 3, 26);  // No School
 addOff(2027, 4, 31);  // Memorial Day
 
 // Early release days (2026-2027)
-addEarly(2026, 11, 17); // Dec 17 - Early release before winter break
-addEarly(2027, 2, 12);  // Mar 12 - Early release before spring break
-addEarly(2027, 4, 27);  // May 27 - Last day, early release district-wide
+addEarly(2027, 4, 27); // May 27 - Last day, early release district-wide
 
-// Summer 2027 (May 28 – Jul 31, no 2027-2028 start date yet)
+// Summer 2027 (May 28 – Aug 10)
 for (let d = 28; d <= 31; d++) addOff(2027, 4, d); // rest of May
 for (let d = 1; d <= 30; d++) addOff(2027, 5, d);  // June
 for (let d = 1; d <= 31; d++) addOff(2027, 6, d);  // July
+for (let d = 1; d <= 10; d++) addOff(2027, 7, d);  // Aug 1-10
 
-// ── Chelsea's days off (federal holidays) ──
+// ── 2027-2028 Lake Travis ISD ──
+// First day: Aug 11, 2027 — Last day: May 25, 2028
+// Days off
+addOff(2027, 8, 6);   // Labor Day
+addOff(2027, 8, 20);  // Student Holiday / Staff Day
+addOff(2027, 9, 8);   // Student Holiday / Staff Day (fall long weekend)
+addOff(2027, 9, 11);  // Holiday (fall long weekend)
+addOff(2027, 9, 29);  // Student Holiday / Staff Day
+addOff(2027, 10, 22); // Thanksgiving break
+addOff(2027, 10, 23); // Thanksgiving break
+addOff(2027, 10, 24); // Thanksgiving break
+addOff(2027, 10, 25); // Thanksgiving break
+addOff(2027, 10, 26); // Thanksgiving break
+for (let d = 17; d <= 31; d++) addOff(2027, 11, d); // Winter Break
+for (let d = 1; d <= 4; d++) addOff(2028, 0, d); // Winter Break (Jan 1-4)
+addOff(2028, 0, 17);  // MLK Day
+addOff(2028, 1, 17);  // Student Holiday / Staff Day
+addOff(2028, 1, 18);  // Student Holiday / Staff Day
+addOff(2028, 1, 21);  // Presidents' Day
+addOff(2028, 2, 10);  // Student Holiday / Staff Day
+for (let d = 13; d <= 17; d++) addOff(2028, 2, d); // Spring Break
+addOff(2028, 3, 14);  // Holiday (April break)
+addOff(2028, 3, 17);  // Holiday (April break)
+
+// Early release days (2027-2028)
+addEarly(2028, 4, 25); // May 25 - Districtwide ER / Last day of school
+
+// Summer 2028 (May 26 – Jul 31)
+for (let d = 26; d <= 31; d++) addOff(2028, 4, d); // rest of May
+for (let d = 1; d <= 30; d++) addOff(2028, 5, d);  // June
+for (let d = 1; d <= 31; d++) addOff(2028, 6, d);  // July
+
+// ── Chelsea's days off ──
 // 2025
 addChelsea(2025, 0, 1);   // New Year's Day
 addChelsea(2025, 0, 20);  // MLK Day
@@ -99,12 +129,19 @@ addChelsea(2026, 10, 26); // Thanksgiving
 addChelsea(2026, 11, 25); // Christmas
 // 2027
 addChelsea(2027, 0, 1);   // New Year's Day
-addChelsea(2027, 0, 18);  // MLK Day
+addChelsea(2027, 0, 10);  // Company Holiday
 addChelsea(2027, 4, 31);  // Memorial Day
-addChelsea(2027, 6, 5);   // Independence Day (observed, Jul 4=Sun)
+addChelsea(2027, 6, 5);   // Independence Day (observed)
 addChelsea(2027, 8, 6);   // Labor Day
 addChelsea(2027, 10, 25); // Thanksgiving
-addChelsea(2027, 11, 24); // Christmas (observed, Dec 25=Sat)
+addChelsea(2027, 11, 25); // Christmas (Sat, observed)
+// 2028
+addChelsea(2028, 0, 10);  // Company Holiday
+addChelsea(2028, 4, 29);  // Memorial Day
+addChelsea(2028, 6, 4);   // Independence Day
+addChelsea(2028, 8, 4);   // Labor Day
+addChelsea(2028, 10, 23); // Thanksgiving
+addChelsea(2028, 11, 25); // Christmas
 
 function getEvents(date) {
   return EVENTS[key(date.getFullYear(), date.getMonth(), date.getDate())] || null;
@@ -138,7 +175,7 @@ const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function computeSitterDays() {
   const today = new Date();
   const todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const end = new Date(2027, 6, 31);
+  const end = new Date(2028, 6, 31);
   const results = [];
   let d = new Date(todayMid);
   while (d <= end) {
