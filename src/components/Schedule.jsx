@@ -50,6 +50,7 @@ for (let d = 1; d <= 11; d++) addOff(2026, 7, d);  // Aug 1-11
 // Days off
 addOff(2026, 8, 7);   // Labor Day
 addOff(2026, 8, 21);  // Yom Kippur / Student Holiday
+addOff(2026, 9, 2);   // Student Holiday
 addOff(2026, 9, 9);   // Student Holiday (conferences)
 addOff(2026, 9, 12);  // Columbus Day
 addOff(2026, 9, 30);  // Student Holiday / Staff PD
@@ -70,7 +71,9 @@ addOff(2027, 3, 26);  // No School
 addOff(2027, 4, 31);  // Memorial Day
 
 // Early release days (2026-2027)
-addEarly(2027, 4, 27); // May 27 - Last day, early release district-wide
+addEarly(2026, 11, 17); // Dec 17 - Early release before winter break
+addEarly(2027, 2, 12);  // Mar 12 - Early release before spring break
+addEarly(2027, 4, 27);  // May 27 - Last day, early release district-wide
 
 // Summer 2027 (May 28 – Jul 31, no 2027-2028 start date yet)
 for (let d = 28; d <= 31; d++) addOff(2027, 4, d); // rest of May
@@ -88,7 +91,7 @@ addChelsea(2025, 10, 27); // Thanksgiving
 addChelsea(2025, 11, 25); // Christmas
 // 2026
 addChelsea(2026, 0, 1);   // New Year's Day
-addChelsea(2026, 0, 19);  // MLK Day
+addChelsea(2026, 0, 10);  // Company Holiday
 addChelsea(2026, 4, 25);  // Memorial Day
 addChelsea(2026, 6, 3);   // Independence Day (observed)
 addChelsea(2026, 8, 7);   // Labor Day
@@ -107,12 +110,15 @@ function getEvents(date) {
   return EVENTS[key(date.getFullYear(), date.getMonth(), date.getDate())] || null;
 }
 
-function getStatus(date) {
+function getCycleDiff(date) {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   const anchor = new Date(ANCHOR.getFullYear(), ANCHOR.getMonth(), ANCHOR.getDate());
   let diff = Math.floor((d - anchor) / 86400000);
-  // Normalize to positive cycle
-  diff = ((diff % CYCLE) + CYCLE) % CYCLE;
+  return ((diff % CYCLE) + CYCLE) % CYCLE;
+}
+
+function getStatus(date) {
+  const diff = getCycleDiff(date);
   if (diff < WORK_DAYS) return 'work';
   return 'home';
 }
@@ -139,6 +145,9 @@ function computeSitterDays() {
     const dow = d.getDay();
     if (dow >= 1 && dow <= 5) {
       const ev = getEvents(d);
+      // Skip the Thursday Brandon leaves (diff===0) or comes back (diff===14) — kids don't need care
+      const diff = getCycleDiff(d);
+      if (diff === 0 || diff === 14) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); continue; }
       if (ev && ev.kids && getStatus(d) === 'work' && !ev.chelsea) {
         results.push({
           key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
