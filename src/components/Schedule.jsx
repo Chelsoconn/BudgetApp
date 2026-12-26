@@ -121,7 +121,7 @@ addChelsea(2025, 10, 27); // Thanksgiving
 addChelsea(2025, 11, 25); // Christmas
 // 2026
 addChelsea(2026, 0, 1);   // New Year's Day
-addChelsea(2026, 0, 10);  // Company Holiday
+addChelsea(2026, 0, 19);  // MLK Day
 addChelsea(2026, 4, 25);  // Memorial Day
 addChelsea(2026, 6, 3);   // Independence Day (observed)
 addChelsea(2026, 8, 7);   // Labor Day
@@ -129,14 +129,14 @@ addChelsea(2026, 10, 26); // Thanksgiving
 addChelsea(2026, 11, 25); // Christmas
 // 2027
 addChelsea(2027, 0, 1);   // New Year's Day
-addChelsea(2027, 0, 10);  // Company Holiday
+addChelsea(2027, 0, 18);  // MLK Day
 addChelsea(2027, 4, 31);  // Memorial Day
 addChelsea(2027, 6, 5);   // Independence Day (observed)
 addChelsea(2027, 8, 6);   // Labor Day
 addChelsea(2027, 10, 25); // Thanksgiving
-addChelsea(2027, 11, 25); // Christmas (Sat, observed)
+addChelsea(2027, 11, 24); // Christmas (observed)
 // 2028
-addChelsea(2028, 0, 10);  // Company Holiday
+addChelsea(2028, 0, 17);  // MLK Day
 addChelsea(2028, 4, 29);  // Memorial Day
 addChelsea(2028, 6, 4);   // Independence Day
 addChelsea(2028, 8, 4);   // Labor Day
