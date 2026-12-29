@@ -518,7 +518,7 @@ Start by calling the tools you need, then answer.`;
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
         body: JSON.stringify({
-          model: 'gpt-4o',
+          model: 'gpt-4.1',
           messages: apiMessages,
           tools: chatTools,
           max_tokens: 2000,
