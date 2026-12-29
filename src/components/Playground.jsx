@@ -27,23 +27,30 @@ function PgDashboard({ bills, debts, months }) {
   const currentMonth = months[curIdx >= 0 ? curIdx : 0];
   const currentCarryover = computeCarryover(months, bills, curIdx >= 0 ? curIdx : 0);
   const currentFin = computeMonthFinancials(currentMonth, bills, currentCarryover);
-  const dec27 = allMonths.find(m => m.name === 'December' && m.year === 2027);
-  const endOf2027 = dec27?.monthFinal ?? 0;
+  const thisYear = now.getFullYear();
+  const nextYear = thisYear + 1;
+  const yearAfter = thisYear + 2;
+  const decThis = allMonths.find(m => m.name === 'December' && m.year === thisYear);
+  const decNext = allMonths.find(m => m.name === 'December' && m.year === nextYear);
+  const decAfter = allMonths.find(m => m.name === 'December' && m.year === yearAfter);
+  const endOfThis = decThis?.monthFinal ?? 0;
+  const endOfNext = decNext?.monthFinal ?? 0;
+  const endOfAfter = decAfter?.monthFinal ?? 0;
 
   return (
     <div>
       <div className="grid-3 mb-4">
         <div className="stat-card">
-          <div className="stat-label">Monthly Bills</div>
-          <div className="stat-value">{fmt(totalBills)}</div>
-        </div>
-        <div className="stat-card">
           <div className="stat-label">{currentMonth?.name} {currentMonth?.year} Final</div>
           <div className={`stat-value ${currentFin.monthFinal >= 0 ? 'text-green' : 'text-red'}`}>{fmt(currentFin.monthFinal)}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">End of 2027</div>
-          <div className={`stat-value ${endOf2027 >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOf2027)}</div>
+          <div className="stat-label">End of {nextYear}</div>
+          <div className={`stat-value ${endOfNext >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfNext)}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">End of {yearAfter}</div>
+          <div className={`stat-value ${endOfAfter >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfAfter)}</div>
         </div>
       </div>
       <div className="card">
@@ -359,8 +366,9 @@ export default function Playground({ playgrounds, setPlaygrounds, mainBills, mai
         <div className="flex flex-col gap-3">
           {filtered.map((pg) => {
             const allM = computeAllMonths(pg.months, pg.bills);
-            const dec27 = allM.find((m) => m.name === 'December' && m.year === 2027);
-            const endOf2027 = dec27?.monthFinal ?? 0;
+            const targetYear = new Date().getFullYear() + 2;
+            const decTarget = allM.find((m) => m.name === 'December' && m.year === targetYear);
+            const endOfTarget = decTarget?.monthFinal ?? 0;
             return (
               <div key={pg.id} className="card" style={{ cursor: 'pointer', transition: 'border-color 0.15s' }}
                 onClick={() => navigate(`/playgrounds/${pg.id}`)}
@@ -380,8 +388,8 @@ export default function Playground({ playgrounds, setPlaygrounds, mainBills, mai
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <div className="text-xs text-muted">End of 2027</div>
-                      <div className={`font-bold ${endOf2027 >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOf2027)}</div>
+                      <div className="text-xs text-muted">End of {targetYear}</div>
+                      <div className={`font-bold ${endOfTarget >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfTarget)}</div>
                     </div>
                     <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                       <button className="btn-ghost btn-sm" onClick={() => setShowRename(pg.id)}>
