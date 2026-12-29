@@ -152,6 +152,19 @@ const monthConfigs = [
   { mi: 9, yr: 2027, spending: 2150, other: 500, otherLabel: 'Childcare' },
   { mi: 10, yr: 2027, spending: 2150, other: 1014, otherLabel: 'HAIR+AMAZON+Childcare' },
   { mi: 11, yr: 2027, spending: 2150, other: 500, otherLabel: 'Childcare' },
+  // 2028
+  { mi: 0, yr: 2028, spending: 2100, other: 500, otherLabel: 'Childcare' },
+  { mi: 1, yr: 2028, spending: 2150, other: 875, otherLabel: 'HAIR+Childcare' },
+  { mi: 2, yr: 2028, spending: 2150, other: 500, otherLabel: 'Childcare' },
+  { mi: 3, yr: 2028, spending: 2150, other: 500, otherLabel: 'Childcare' },
+  { mi: 4, yr: 2028, spending: 2150, other: 675, otherLabel: 'HAIR+Childcare' },
+  { mi: 5, yr: 2028, spending: 2150, other: 3000, otherLabel: 'Childcare' },
+  { mi: 6, yr: 2028, spending: 2150, other: 3000, otherLabel: 'Childcare' },
+  { mi: 7, yr: 2028, spending: 2150, other: 875, otherLabel: 'HAIR+Childcare' },
+  { mi: 8, yr: 2028, spending: 2150, other: 500, otherLabel: 'Childcare' },
+  { mi: 9, yr: 2028, spending: 2150, other: 500, otherLabel: 'Childcare' },
+  { mi: 10, yr: 2028, spending: 2150, other: 1014, otherLabel: 'HAIR+AMAZON+Childcare' },
+  { mi: 11, yr: 2028, spending: 2150, other: 500, otherLabel: 'Childcare' },
 ];
 
 export const initialMonths = monthConfigs.map((cfg, idx) => {
