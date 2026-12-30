@@ -442,10 +442,14 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
                   onClick={() => {
                     const updated = [...month.paychecks];
                     const ta = paycheckConfig.truckAllowance ?? 1400;
+                    const base = p.type === 'big' ? (paycheckConfig.brandonBig ?? 4103.11) : (paycheckConfig.brandonSmall ?? 2296.75);
                     if (p.hasTruck) {
-                      updated[globalIdx] = { ...updated[globalIdx], amount: p.amount - ta, hasTruck: false };
+                      // Remove truck: set to base amount
+                      updated[globalIdx] = { ...updated[globalIdx], amount: base, hasTruck: false };
                     } else {
-                      updated[globalIdx] = { ...updated[globalIdx], amount: p.amount + ta, hasTruck: true };
+                      // Add truck: if amount already includes truck, just flag it; otherwise add it
+                      const alreadyHasTruck = Math.abs(p.amount - (base + ta)) < 1;
+                      updated[globalIdx] = { ...updated[globalIdx], amount: alreadyHasTruck ? p.amount : p.amount + ta, hasTruck: true };
                     }
                     updateMonth({ paychecks: updated });
                   }}
