@@ -436,6 +436,23 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
                   }}
                   style={{ width: 88 }}
                 />
+                <button
+                  className="btn-ghost btn-sm"
+                  title={p.hasTruck ? 'Remove truck allowance' : 'Add truck allowance'}
+                  onClick={() => {
+                    const updated = [...month.paychecks];
+                    const ta = paycheckConfig.truckAllowance ?? 1400;
+                    if (p.hasTruck) {
+                      updated[globalIdx] = { ...updated[globalIdx], amount: p.amount - ta, hasTruck: false };
+                    } else {
+                      updated[globalIdx] = { ...updated[globalIdx], amount: p.amount + ta, hasTruck: true };
+                    }
+                    updateMonth({ paychecks: updated });
+                  }}
+                  style={{ fontSize: 11, padding: '2px 6px', color: p.hasTruck ? '#f59e0b' : 'var(--text-muted)', background: p.hasTruck ? 'rgba(251,191,36,0.15)' : 'transparent' }}
+                >
+                  {p.hasTruck ? '🚛−' : '🚛+'}
+                </button>
                 <button className="btn-danger btn-sm" onClick={() => removePaycheck(globalIdx)}>✕</button>
               </div>
             );
