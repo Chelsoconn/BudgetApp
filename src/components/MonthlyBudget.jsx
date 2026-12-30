@@ -412,14 +412,14 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
             const globalIdx = month.paychecks.indexOf(p);
             return (
               <div key={i} className="paycheck-item">
-                <div style={{ width: 52 }}>
+                <div style={{ minWidth: 52, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span className="badge" style={{
                     background: p.type === 'big' ? 'rgba(16,185,129,0.15)' : 'rgba(136,146,164,0.15)',
                     color: p.type === 'big' ? 'var(--green)' : 'var(--text-muted)',
                   }}>
                     {p.type === 'big' ? 'BIG' : 'small'}
                   </span>
-                  {p.hasTruck && <span className="badge" style={{ background: 'rgba(251,191,36,0.15)', color: '#f59e0b', marginLeft: 4, fontSize: 9 }}>+TRUCK</span>}
+                  {p.hasTruck && <span className="badge" style={{ background: 'rgba(251,191,36,0.15)', color: '#f59e0b', fontSize: 9, padding: '1px 4px' }}>+TRUCK</span>}
                 </div>
                 <div className="flex-1">
                   <div className="font-semibold">{fmt(p.amount)}</div>
