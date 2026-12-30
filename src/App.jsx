@@ -110,15 +110,24 @@ function AuthenticatedApp({ onLogout }) {
     for (const targetYear of [curYear + 1, curYear + 2]) {
       const existing = updated.filter(m => m.year === targetYear);
       // Check if existing months have correct paycheck amounts
-      const needsRegen = existing.length > 0 && existing.some(m => {
-        if (!m.paychecks || m.paychecks.length === 0) return true;
-        const chelseaCheck = m.paychecks.find(p => p.person === 'Chelsea');
-        return chelseaCheck && Math.abs(chelseaCheck.amount - cPay) > 1;
-      });
-      if (needsRegen) {
-        updated = updated.filter(m => m.year !== targetYear);
-        changed = true;
-      } else if (existing.length > 0) {
+      if (existing.length > 0) {
+        // Fix individual months with empty paychecks (don't wipe the whole year)
+        let fixedAny = false;
+        updated = updated.map(m => {
+          if (m.year !== targetYear) return m;
+          if (m.paychecks && m.paychecks.length > 0) return m;
+          fixedAny = true;
+          const mi = monthNames.indexOf(m.name);
+          return { ...m, paychecks: generatePaychecks(targetYear, mi).map(p => {
+            if (p.person === 'Brandon') {
+              const base = p.type === 'big' ? (paycheckConfig.brandonBig ?? brandonBig) : bSmall;
+              return p.hasTruck ? { ...p, amount: base + (paycheckConfig.truckAllowance ?? truckAllowance) } : { ...p, amount: base };
+            }
+            if (p.person === 'Chelsea') return { ...p, amount: cPay };
+            return p;
+          })};
+        });
+        if (fixedAny) changed = true;
         continue;
       }
 
