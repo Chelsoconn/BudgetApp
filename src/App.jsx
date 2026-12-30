@@ -111,21 +111,32 @@ function AuthenticatedApp({ onLogout }) {
       const existing = updated.filter(m => m.year === targetYear);
       // Check if existing months have correct paycheck amounts
       if (existing.length > 0) {
-        // Fix individual months with empty paychecks (don't wipe the whole year)
+        // Fix individual months with empty paychecks or missing expenses
         let fixedAny = false;
         updated = updated.map(m => {
           if (m.year !== targetYear) return m;
-          if (m.paychecks && m.paychecks.length > 0) return m;
+          const fixes = {};
+          if (!m.paychecks || m.paychecks.length === 0) {
+            const mi = monthNames.indexOf(m.name);
+            fixes.paychecks = generatePaychecks(targetYear, mi).map(p => {
+              if (p.person === 'Brandon') {
+                const base = p.type === 'big' ? (paycheckConfig.brandonBig ?? brandonBig) : bSmall;
+                return p.hasTruck ? { ...p, amount: base + (paycheckConfig.truckAllowance ?? truckAllowance) } : { ...p, amount: base };
+              }
+              if (p.person === 'Chelsea') return { ...p, amount: cPay };
+              return p;
+            });
+          }
+          if (!m.expenses || m.expenses.length === 0) {
+            // Copy expenses from same month in template year
+            const templateMonth = updated.find(t => t.year === targetYear - 1 && t.name === m.name);
+            fixes.expenses = templateMonth
+              ? (templateMonth.expenses ?? []).map(e => ({ ...e }))
+              : [{ label: 'Spending', amount: 2150 }];
+          }
+          if (Object.keys(fixes).length === 0) return m;
           fixedAny = true;
-          const mi = monthNames.indexOf(m.name);
-          return { ...m, paychecks: generatePaychecks(targetYear, mi).map(p => {
-            if (p.person === 'Brandon') {
-              const base = p.type === 'big' ? (paycheckConfig.brandonBig ?? brandonBig) : bSmall;
-              return p.hasTruck ? { ...p, amount: base + (paycheckConfig.truckAllowance ?? truckAllowance) } : { ...p, amount: base };
-            }
-            if (p.person === 'Chelsea') return { ...p, amount: cPay };
-            return p;
-          })};
+          return { ...m, ...fixes };
         });
         if (fixedAny) changed = true;
         continue;
