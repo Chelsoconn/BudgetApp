@@ -61,7 +61,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   }, [selectedIdx, month?.bankBalance, month?.amexBalance, month?.amexOwed]);
 
   const updateMonth = (updates) => {
-    setMonths(months.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
+    setMonths(prev => prev.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
   };
 
   const brandonChecks = month.paychecks.filter((p) => p.person === 'Brandon' || !p.person);
@@ -141,10 +141,10 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   })();
   const computedSafeZone = safeZoneBreakdown?.total ?? null;
 
-  // Persist computed safe zone to DB
+  // Persist computed safe zone to DB (use raw setter to avoid snapshot/race with user edits)
   useEffect(() => {
     if (computedSafeZone !== null && computedSafeZone !== month.safeZone) {
-      updateMonth({ safeZone: computedSafeZone });
+      setMonths(prev => prev.map((m, i) => i === selectedIdx ? { ...m, safeZone: computedSafeZone } : m));
     }
   }, [computedSafeZone]);
 
