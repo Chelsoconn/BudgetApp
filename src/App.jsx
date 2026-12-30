@@ -91,28 +91,6 @@ function AuthenticatedApp({ onLogout }) {
 
   const allLoaded = billsLoaded && debtsLoaded && monthsLoaded && paycheckLoaded && playgroundsLoaded && sitterLoaded && dashLoaded && bizLoaded;
 
-  // Migrate: remove truck from pre-2027 months (one-time cleanup)
-  useEffect(() => {
-    if (!allLoaded) return;
-    const bSmall = paycheckConfig.brandonSmall;
-    const bBig = paycheckConfig.brandonBig;
-    let changed = false;
-    const updated = months.map(m => {
-      if (m.year < 2027) {
-        const hasTruck = m.paychecks.some(p => p.hasTruck);
-        if (!hasTruck) return m;
-        changed = true;
-        return { ...m, paychecks: m.paychecks.map(p => {
-          if (!p.hasTruck) return p;
-          const base = p.type === 'big' ? bBig : bSmall;
-          return { ...p, amount: base, hasTruck: false };
-        })};
-      }
-      return m;
-    });
-    if (changed) setMonthsRaw(updated);
-  }, [allLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Auto-generate next year(s) months from most recent full year template
   // Ensures both next year and year after exist (so we always have 2 years ahead)
   useEffect(() => {
