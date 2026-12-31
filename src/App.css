@@ -245,7 +245,7 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #1a1f2e, #252b3b);
+  background: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
