@@ -884,7 +884,7 @@
   .mobile-theme-switcher {
     display: block;
     position: fixed;
-    top: 12px; right: 12px;
+    top: calc(env(safe-area-inset-top, 20px) + 8px); right: 12px;
     z-index: 1001;
   }
   .mobile-theme-switcher .theme-switcher {
@@ -918,7 +918,7 @@
   .nav-item span[style] { display: none; } /* hide badges in nav */
   .logout-btn { display: none; }
   .main {
-    padding: 16px 14px 80px 14px; /* bottom padding for fixed nav */
+    padding: calc(env(safe-area-inset-top, 20px) + 16px) 14px 80px 14px;
     max-width: 100%;
     font-size: 14px;
   }
