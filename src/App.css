@@ -881,13 +881,16 @@
     display: flex !important;
     flex-direction: row;
     position: fixed;
-    top: 8px; right: 8px;
+    top: 12px; right: 12px;
     z-index: 1001;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 2px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .theme-switcher .theme-btn {
+    width: 36px; height: 36px;
   }
   .nav-section {
     display: flex; flex-direction: row; gap: 0;
