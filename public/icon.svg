@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#161b22"/>
+  <text x="256" y="285" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="180" fill="#58a6ff">B<tspan font-size="120" fill-opacity="0.6">&amp;</tspan>C</text>
+</svg>
