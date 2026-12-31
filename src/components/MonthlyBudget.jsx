@@ -59,6 +59,139 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
     setAmexOwedInput(String(month?.amexOwed ?? ''));
   }, [selectedIdx, month?.bankBalance, month?.amexBalance, month?.amexOwed]);
 
+  // Auto-fill bank/amex from Plaid and reconcile paychecks for the current month
+  const [plaidLinked, setPlaidLinked] = useState({ bank: false, amex: false });
+  const [reconciledChecks, setReconciledChecks] = useState([]); // tracks which checks were auto-removed
+  useEffect(() => {
+    const curName = monthNames[now.getMonth()];
+    const curYear = now.getFullYear();
+    // Only auto-fill the current month
+    if (month?.name !== curName || month?.year !== curYear) return;
+
+    Promise.all([
+      fetch('/api/plaid/balances').then(r => r.json()),
+      fetch('/api/plaid/detected-paychecks').then(r => r.json()),
+      fetch('/api/plaid/detected-bills').then(r => r.json()),
+    ]).then(([balanceData, detectedPaychecks, detectedBills]) => {
+      const updates = {};
+      const linked = { bank: false, amex: false };
+
+      if (balanceData.bankBalance != null) {
+        linked.bank = true;
+        updates.bankBalance = balanceData.bankBalance;
+        // Bank balance already includes prior month's leftover, so zero out carryover
+        updates.carryoverOverride = 0;
+      }
+      if (balanceData.amexBalance != null) {
+        linked.amex = true;
+        updates.amexBalance = balanceData.amexBalance;
+      }
+      if (balanceData.amexOwed != null) {
+        updates.amexOwed = balanceData.amexOwed;
+      }
+
+      setPlaidLinked(linked);
+
+      // Auto-mark bills as paid or partially paid from Plaid transactions this month
+      if (detectedBills.length > 0) {
+        const currentPaid = new Set(month.paidBills || []);
+        const currentOverrides = { ...(month.billOverrides || {}) };
+        let changed = false;
+
+        for (const db of detectedBills) {
+          // Filter to only this month's payments
+          const thisMonthPayments = db.payments.filter(p => {
+            const d = new Date(p.date + 'T00:00:00');
+            return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+          });
+          if (thisMonthPayments.length === 0) continue;
+
+          if (db.multiPayment) {
+            // Multi-payment bill (e.g. Car Insurance): track partial payments
+            const totalPaidThisMonth = thisMonthPayments.reduce((s, p) => s + p.amount, 0);
+            const remaining = db.billAmount - totalPaidThisMonth;
+
+            if (remaining <= 0) {
+              if (!currentPaid.has(db.billId)) {
+                currentPaid.add(db.billId);
+                changed = true;
+              }
+              if (currentOverrides[String(db.billId)] !== undefined) {
+                delete currentOverrides[String(db.billId)];
+                changed = true;
+              }
+            } else {
+              const newOverride = Math.round(remaining * 100) / 100;
+              if (currentOverrides[String(db.billId)] !== newOverride) {
+                currentOverrides[String(db.billId)] = newOverride;
+                changed = true;
+              }
+            }
+          } else {
+            // Single payment bill — any payment means fully paid
+            if (!currentPaid.has(db.billId)) {
+              currentPaid.add(db.billId);
+              changed = true;
+            }
+          }
+        }
+
+        if (changed) {
+          updates.paidBills = [...currentPaid];
+          updates.billOverrides = currentOverrides;
+        }
+      }
+
+      // Reconcile paychecks: if bank is linked, remove expected checks that already arrived
+      if (linked.bank && detectedPaychecks.length > 0) {
+        // Filter to only this month's detected paychecks
+        const thisMonthDeposits = detectedPaychecks.filter(dp => {
+          const d = new Date(dp.date + 'T00:00:00');
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        });
+
+        if (thisMonthDeposits.length > 0) {
+          const matched = [];
+          const remainingDeposits = [...thisMonthDeposits];
+          const remainingChecks = [...(month.paychecks || [])];
+          const keptChecks = [];
+
+          for (const check of remainingChecks) {
+            // Try to find a matching deposit for this expected check
+            const matchIdx = remainingDeposits.findIndex(dep => {
+              if (dep.person !== check.person) return false;
+              // Match by date proximity: within 3 days of expected date
+              if (check.date && dep.date) {
+                const expected = new Date(check.date + 'T00:00:00');
+                const actual = new Date(dep.date + 'T00:00:00');
+                const daysDiff = Math.abs((actual - expected) / 86400000);
+                return daysDiff <= 3;
+              }
+              // If no date on expected check, match by amount proximity (within $50)
+              return Math.abs(dep.amount - check.amount) < 50;
+            });
+
+            if (matchIdx >= 0) {
+              matched.push({ check, deposit: remainingDeposits[matchIdx] });
+              remainingDeposits.splice(matchIdx, 1);
+            } else {
+              keptChecks.push(check);
+            }
+          }
+
+          if (matched.length > 0) {
+            setReconciledChecks(matched);
+            updates.paychecks = keptChecks;
+          }
+        }
+      }
+
+      if (Object.keys(updates).length > 0) {
+        setMonths(prev => prev.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
+      }
+    }).catch(() => {});
+  }, [selectedIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const updateMonth = (updates) => {
     setMonths(prev => prev.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
   };
@@ -294,7 +427,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
         <div className="section-heading" style={{ marginBottom: 14 }}>🏦 Current Account Balances</div>
         <div className="grid-2">
           <div>
-            <div className="form-label mb-1" style={{ display: 'block' }}>Bank Account</div>
+            <div className="form-label mb-1" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Bank Account{plaidLinked.bank && <span style={{ fontSize: 10, background: 'rgba(34,197,94,0.15)', color: '#22c55e', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>PLAID</span>}</div>
             <div className="flex items-center gap-2">
               <span className="text-muted">$</span>
               <input
@@ -314,7 +447,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
             <div className="text-xs text-green mt-1">+ added to available funds</div>
           </div>
           <div>
-            <div className="form-label mb-1" style={{ display: 'block' }}>AMEX Balance Owed</div>
+            <div className="form-label mb-1" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>AMEX Balance Owed{plaidLinked.amex && <span style={{ fontSize: 10, background: 'rgba(34,197,94,0.15)', color: '#22c55e', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>PLAID</span>}</div>
             <div className="flex items-center gap-2">
               <span className="text-muted">$</span>
               <input
@@ -335,7 +468,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
           </div>
         </div>
         <div style={{ marginTop: 12 }}>
-          <div className="form-label mb-1" style={{ display: 'block' }}>AMEX Owed (due 7th)</div>
+          <div className="form-label mb-1" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>AMEX Owed (due 7th){plaidLinked.amex && <span style={{ fontSize: 10, background: 'rgba(34,197,94,0.15)', color: '#22c55e', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>PLAID</span>}</div>
           <div className="flex items-center gap-2">
             <span className="text-muted">$</span>
             <input
@@ -362,7 +495,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
                 padding: '8px 12px',
                 borderRadius: 6,
                 border: `2px solid ${computedSafeZone >= 0 ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)'}`,
-                background: 'var(--bg-card, #1a1a2e)',
+                background: 'var(--surface2)',
                 fontWeight: 'bold',
                 fontSize: '1.1em',
                 color: computedSafeZone >= 0 ? 'var(--green, #22c55e)' : 'var(--red, #ef4444)',
@@ -384,6 +517,23 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
           </div>
         )}
       </div>
+
+      {reconciledChecks.length > 0 && (
+        <div className="card mb-4" style={{ borderColor: '#22c55e', borderWidth: 1, background: 'rgba(34,197,94,0.05)' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#22c55e', marginBottom: 8 }}>
+            Auto-Reconciled Paychecks (already in bank balance)
+          </div>
+          {reconciledChecks.map((r, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '4px 0', borderBottom: '1px solid rgba(34,197,94,0.1)' }}>
+              <span>{r.deposit.person} — {r.deposit.description}</span>
+              <span style={{ fontWeight: 600 }}>{fmt(r.deposit.amount)} on {r.deposit.date}</span>
+            </div>
+          ))}
+          <div className="text-xs text-muted" style={{ marginTop: 6 }}>
+            These checks were detected in your Navy Federal account and removed from expected paychecks to avoid double-counting.
+          </div>
+        </div>
+      )}
 
       {month.notes && (
         <div className="note-box mb-4">
@@ -454,7 +604,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
                   }}
                   style={{ fontSize: 11, padding: '2px 6px', color: p.hasTruck ? '#f59e0b' : 'var(--text-muted)', background: p.hasTruck ? 'rgba(251,191,36,0.15)' : 'transparent' }}
                 >
-                  {p.hasTruck ? '🚛−' : '🚛+'}
+                  {p.hasTruck ? '−T' : '+T'}
                 </button>
                 <button className="btn-danger btn-sm" onClick={() => removePaycheck(globalIdx)}>✕</button>
               </div>

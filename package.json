@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "start": "node server.cjs",
+    "dev:local": "DATABASE_URL=postgresql://chelseaoconnor@localhost:5432/budgetingapp_dev SESSION_SECRET=dev-secret-key NODE_ENV=development PLAID_CLIENT_ID=69cf40c8384006000ed7e65d PLAID_SECRET=cee70c3f1aa3d64e20e7e8f3e873cc PLAID_ENV=sandbox node server.cjs",
     "heroku-postbuild": "npm run build"
   },
   "dependencies": {
@@ -17,8 +18,10 @@
     "express-session": "^1.19.0",
     "openai": "^6.33.0",
     "pg": "^8.20.0",
+    "plaid": "^53.0.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "react-plaid-link": "^5.0.0",
     "react-router-dom": "^7.13.2"
   },
   "devDependencies": {

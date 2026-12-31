@@ -2,7 +2,7 @@ const { Pool } = require('pg');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL
+  ssl: process.env.NODE_ENV === 'production'
     ? { rejectUnauthorized: false }
     : false,
 });
@@ -64,7 +64,8 @@ async function initDb() {
       month_id INT NOT NULL REFERENCES months(id) ON DELETE CASCADE,
       template_id INT NOT NULL REFERENCES paycheck_templates(id),
       pay_date TEXT DEFAULT '',
-      amount NUMERIC(12,2) NOT NULL DEFAULT 0
+      amount NUMERIC(12,2) NOT NULL DEFAULT 0,
+      has_truck BOOLEAN NOT NULL DEFAULT false
     )
   `);
 
@@ -163,11 +164,53 @@ async function initDb() {
     )
   `);
 
+  // Plaid tables
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS plaid_items (
+      id SERIAL PRIMARY KEY,
+      item_id TEXT NOT NULL UNIQUE,
+      access_token TEXT NOT NULL,
+      institution_name TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS plaid_accounts (
+      id SERIAL PRIMARY KEY,
+      item_id TEXT NOT NULL REFERENCES plaid_items(item_id) ON DELETE CASCADE,
+      account_id TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      official_name TEXT,
+      type TEXT,
+      subtype TEXT,
+      mask TEXT,
+      current_balance NUMERIC(12,2),
+      available_balance NUMERIC(12,2),
+      balance_updated_at TIMESTAMPTZ
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS plaid_transactions (
+      id SERIAL PRIMARY KEY,
+      account_id TEXT NOT NULL REFERENCES plaid_accounts(account_id) ON DELETE CASCADE,
+      transaction_id TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      amount NUMERIC(12,2) NOT NULL,
+      date TEXT NOT NULL,
+      category TEXT,
+      merchant_name TEXT,
+      pending BOOLEAN DEFAULT false
+    )
+  `);
+
   // Migrations: add new columns if they don't exist
   await pool.query(`ALTER TABLE bills ADD COLUMN IF NOT EXISTS end_date TEXT`);
   await pool.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS monthly_payment NUMERIC(12,2)`);
   await pool.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS interest_rate NUMERIC(6,3)`);
   await pool.query(`ALTER TABLE debts ADD COLUMN IF NOT EXISTS payoff_date TEXT`);
+  await pool.query(`ALTER TABLE paychecks ADD COLUMN IF NOT EXISTS has_truck BOOLEAN NOT NULL DEFAULT false`);
 }
 
 // ── Read helpers: assemble normalized data into JSON shapes the frontend expects ──
@@ -221,7 +264,9 @@ async function loadMonths() {
       id: m.app_id, name: m.name, year: m.year, notes: m.notes || '',
       paychecks: paychecks.map(p => {
         const tmpl = tmplMap[p.template_id] || { person: 'Brandon', payType: 'small' };
-        return { date: p.pay_date, amount: Number(p.amount), person: tmpl.person, type: tmpl.payType };
+        const obj = { date: p.pay_date, amount: Number(p.amount), person: tmpl.person, type: tmpl.payType };
+        if (p.has_truck) obj.hasTruck = true;
+        return obj;
       }),
       expenses: expenses.map(e => ({ label: e.label, amount: Number(e.amount) })),
       adjustments: adjustments.map(a => ({ label: a.label, amount: Number(a.amount) })),
@@ -365,8 +410,8 @@ async function saveMonths(months) {
         if (person === 'Chelsea') payType = 'regular';
         if (payType === 'semi-monthly') payType = 'regular';
         const tId = await getOrCreateTemplate(client, person, payType, tmplMap);
-        await client.query('INSERT INTO paychecks (month_id, template_id, pay_date, amount) VALUES ($1, $2, $3, $4)',
-          [mid, tId, p.date || '', p.amount]);
+        await client.query('INSERT INTO paychecks (month_id, template_id, pay_date, amount, has_truck) VALUES ($1, $2, $3, $4, $5)',
+          [mid, tId, p.date || '', p.amount, !!p.hasTruck]);
       }
       for (const e of (m.expenses || [])) {
         await client.query('INSERT INTO month_expenses (month_id, label, amount) VALUES ($1, $2, $3)', [mid, e.label, e.amount]);

@@ -14,6 +14,45 @@ import Schedule from './components/Schedule';
 import BusinessExpenses from './components/BusinessExpenses';
 import Login from './components/Login';
 import UndoRedo from './components/UndoRedo';
+import BankAccounts from './components/BankAccounts';
+
+// Theme management
+function useTheme() {
+  const [theme, setThemeState] = useState(() => localStorage.getItem('app_theme') || 'dark');
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('app_theme', theme);
+  }, [theme]);
+  return [theme, setThemeState];
+}
+
+function ThemeSwitcher({ theme, setTheme }) {
+  return (
+    <div className="theme-switcher">
+      <button
+        className={`theme-btn${theme === 'light' ? ' active' : ''}`}
+        onClick={() => setTheme('light')}
+        title="Light"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
+      <button
+        className={`theme-btn${theme === 'dark' ? ' active' : ''}`}
+        onClick={() => setTheme('dark')}
+        title="Dark"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button
+        className={`theme-btn${theme === 'midnight' ? ' active' : ''}`}
+        onClick={() => setTheme('midnight')}
+        title="Midnight"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </button>
+    </div>
+  );
+}
 
 // Inline SVG icons
 const icons = {
@@ -26,6 +65,7 @@ const icons = {
   chat: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
   schedule: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
   business: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M12 12h.01"/></svg>,
+  bank: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M12 3l9 7H3l9-7z"/><path d="M5 10v8"/><path d="M9 10v8"/><path d="M15 10v8"/><path d="M19 10v8"/></svg>,
 };
 
 const NAV_TOP = [
@@ -40,6 +80,12 @@ const NAV_BUDGET = [
 
 function App() {
   const [authed, setAuthed] = useState(null);
+
+  // Apply saved theme immediately on app load
+  useEffect(() => {
+    const saved = localStorage.getItem('app_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+  }, []);
 
   useEffect(() => {
     fetch('/api/auth-check').then(r => r.json()).then(d => setAuthed(d.authenticated)).catch(() => setAuthed(false));
@@ -67,6 +113,7 @@ function SaveIndicator() {
 }
 
 function AuthenticatedApp({ onLogout }) {
+  const [theme, setTheme] = useTheme();
   const location = useLocation();
   const [bills, setBillsRaw, snapshotBills, cancelBills, billsLoaded] = usePersistedState('budget_bills', initialBills);
   const [debts, setDebtsRaw, snapshotDebts, cancelDebts, debtsLoaded] = usePersistedState('budget_debts', initialDebts);
@@ -229,8 +276,8 @@ function AuthenticatedApp({ onLogout }) {
             </NavLink>
           ))}
         </div>
-        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--sidebar-border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sidebar-text)', padding: '0 12px', marginBottom: 4 }}>
             Budget
           </div>
           {NAV_BUDGET.map((item) => (
@@ -244,8 +291,20 @@ function AuthenticatedApp({ onLogout }) {
             </NavLink>
           ))}
         </div>
-        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--sidebar-border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sidebar-text)', padding: '0 12px', marginBottom: 4 }}>
+            Banking
+          </div>
+          <NavLink
+            to="/accounts"
+            className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+          >
+            <span className="nav-icon">{icons.bank}</span>
+            <span>Accounts</span>
+          </NavLink>
+        </div>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--sidebar-border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sidebar-text)', padding: '0 12px', marginBottom: 4 }}>
             Scheduling
           </div>
           <NavLink
@@ -256,8 +315,8 @@ function AuthenticatedApp({ onLogout }) {
             <span>Family Schedule</span>
           </NavLink>
         </div>
-        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--sidebar-border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sidebar-text)', padding: '0 12px', marginBottom: 4 }}>
             Business
           </div>
           <NavLink
@@ -269,7 +328,7 @@ function AuthenticatedApp({ onLogout }) {
             {bizExpenses.items?.length > 0 && (
               <span style={{
                 marginLeft: 'auto', fontSize: 11, fontWeight: 700,
-                background: 'rgba(99,102,241,0.15)', color: 'var(--accent-hover)',
+                background: 'var(--sidebar-active-bg)', color: 'var(--sidebar-text-active)',
                 borderRadius: 999, padding: '1px 7px',
               }}>
                 {bizExpenses.items.length}
@@ -277,8 +336,8 @@ function AuthenticatedApp({ onLogout }) {
             )}
           </NavLink>
         </div>
-        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--sidebar-border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sidebar-text)', padding: '0 12px', marginBottom: 4 }}>
             Scenarios
           </div>
           <NavLink
@@ -290,7 +349,7 @@ function AuthenticatedApp({ onLogout }) {
             {playgrounds.length > 0 && (
               <span style={{
                 marginLeft: 'auto', fontSize: 11, fontWeight: 700,
-                background: 'rgba(99,102,241,0.15)', color: 'var(--accent-hover)',
+                background: 'var(--sidebar-active-bg)', color: 'var(--sidebar-text-active)',
                 borderRadius: 999, padding: '1px 7px',
               }}>
                 {playgrounds.length}
@@ -298,8 +357,8 @@ function AuthenticatedApp({ onLogout }) {
             )}
           </NavLink>
         </div>
-        <div className="nav-section" style={{ borderTop: '1px solid var(--border)', marginTop: 4, paddingTop: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', padding: '0 12px', marginBottom: 4 }}>
+        <div className="nav-section" style={{ borderTop: '1px solid var(--sidebar-border)', marginTop: 4, paddingTop: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--sidebar-text)', padding: '0 12px', marginBottom: 4 }}>
             AI
           </div>
           <NavLink
@@ -310,7 +369,8 @@ function AuthenticatedApp({ onLogout }) {
             <span>Ask AI</span>
           </NavLink>
         </div>
-        <div style={{ marginTop: 'auto', padding: '12px 8px' }}>
+        <div style={{ marginTop: 'auto', padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <ThemeSwitcher theme={theme} setTheme={setTheme} />
           <button
             className="logout-btn"
             onClick={async () => { await fetch('/api/logout', { method: 'POST' }); onLogout(); }}
@@ -346,6 +406,7 @@ function AuthenticatedApp({ onLogout }) {
           <Route path="/monthly" element={<MonthlyBudget bills={bills} months={months} setMonths={setMonths} paycheckConfig={paycheckConfig} />} />
           <Route path="/monthly/:monthSlug" element={<MonthlyBudget bills={bills} months={months} setMonths={setMonths} paycheckConfig={paycheckConfig} />} />
           <Route path="/debt" element={<Debt debts={debts} setDebts={setDebts} />} />
+          <Route path="/accounts" element={<BankAccounts />} />
           <Route path="/salary" element={<SalaryCalc paycheckConfig={paycheckConfig} setPaycheckConfig={setPaycheckConfig} months={months} setMonths={setMonths} />} />
           <Route path="/chat" element={<Chat chatMessages={chatMessages} setChatMessages={setChatMessages} />} />
           <Route path="/business" element={<BusinessExpenses bizExpenses={bizExpenses} setBizExpenses={setBizExpenses} />} />

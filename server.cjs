@@ -3,9 +3,18 @@ const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 const crypto = require('crypto');
 const path = require('path');
+const { PlaidClient, PlaidEnvironment } = require('plaid');
 const { pool, initDb, loaders, savers, pushHistory, undo, redo, getHistoryCounts } = require('./db.cjs');
 
 const app = express();
+
+// Plaid client
+const envMap = { sandbox: PlaidEnvironment.Sandbox, production: PlaidEnvironment.Production };
+const plaidClient = new PlaidClient({
+  clientId: process.env.PLAID_CLIENT_ID,
+  secret: process.env.PLAID_SECRET,
+  environment: envMap[process.env.PLAID_ENV || 'sandbox'],
+});
 const PORT = process.env.PORT || 3000;
 
 // Trust Heroku's reverse proxy so secure cookies work
@@ -64,6 +73,370 @@ app.use(express.static(path.join(__dirname, 'dist'), {
     }
   },
 }));
+
+// ── Plaid endpoints ──
+
+// Create a link token for Plaid Link
+app.post('/api/plaid/create-link-token', async (req, res) => {
+  try {
+    const response = await plaidClient.link.createToken({
+      user: { client_user_id: 'oconnor-family' },
+      client_name: 'OConnor Budget Tracker',
+      products: ['transactions'],
+      country_codes: ['US'],
+      language: 'en',
+    });
+    res.json({ link_token: response.link_token });
+  } catch (err) {
+    console.error('Plaid link token error:', err.message);
+    res.status(500).json({ error: 'Failed to create link token' });
+  }
+});
+
+// Exchange public token after user links an account
+app.post('/api/plaid/exchange-token', async (req, res) => {
+  try {
+    const { public_token } = req.body;
+    const exchangeResponse = await plaidClient.item.exchangePublicToken({ public_token });
+    const access_token = exchangeResponse.access_token;
+    const item_id = exchangeResponse.item_id;
+
+    // Get institution info
+    const itemResponse = await plaidClient.item.get({ access_token });
+    const institutionId = itemResponse.item.institution_id;
+    let institutionName = 'Unknown';
+    if (institutionId) {
+      try {
+        const instResponse = await plaidClient.institutions.getById({
+          institution_id: institutionId,
+          country_codes: ['US'],
+        });
+        institutionName = instResponse.institution.name;
+      } catch (e) { /* use default */ }
+    }
+
+    // Save item
+    await pool.query(
+      `INSERT INTO plaid_items (item_id, access_token, institution_name) VALUES ($1, $2, $3)
+       ON CONFLICT (item_id) DO UPDATE SET access_token = $2, institution_name = $3`,
+      [item_id, access_token, institutionName]
+    );
+
+    // Fetch and save accounts
+    const accountsResponse = await plaidClient.accounts.get({ access_token });
+    for (const acct of accountsResponse.accounts) {
+      await pool.query(
+        `INSERT INTO plaid_accounts (item_id, account_id, name, official_name, type, subtype, mask, current_balance, available_balance, balance_updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+         ON CONFLICT (account_id) DO UPDATE SET name=$3, official_name=$4, type=$5, subtype=$6, mask=$7, current_balance=$8, available_balance=$9, balance_updated_at=NOW()`,
+        [item_id, acct.account_id, acct.name, acct.official_name, acct.type, acct.subtype, acct.mask,
+         acct.balances.current, acct.balances.available]
+      );
+    }
+
+    res.json({ ok: true, institution_name: institutionName });
+  } catch (err) {
+    console.error('Plaid exchange error:', err.message);
+    res.status(500).json({ error: 'Failed to exchange token' });
+  }
+});
+
+// Get all linked accounts
+app.get('/api/plaid/accounts', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT a.*, i.institution_name FROM plaid_accounts a
+       JOIN plaid_items i ON i.item_id = a.item_id
+       ORDER BY i.institution_name, a.name`
+    );
+    res.json(rows.map(r => ({
+      accountId: r.account_id,
+      itemId: r.item_id,
+      name: r.name,
+      officialName: r.official_name,
+      type: r.type,
+      subtype: r.subtype,
+      mask: r.mask,
+      currentBalance: r.current_balance != null ? Number(r.current_balance) : null,
+      availableBalance: r.available_balance != null ? Number(r.available_balance) : null,
+      institution: r.institution_name,
+      updatedAt: r.balance_updated_at,
+    })));
+  } catch (err) {
+    console.error('Plaid accounts error:', err);
+    res.status(500).json({ error: 'Failed to load accounts' });
+  }
+});
+
+// Sync transactions (pull latest from Plaid)
+app.post('/api/plaid/sync-transactions', async (req, res) => {
+  try {
+    const { rows: items } = await pool.query('SELECT item_id, access_token FROM plaid_items');
+    let totalCount = 0;
+
+    const now = new Date();
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() - 30);
+    const start = startDate.toISOString().split('T')[0];
+    const end = now.toISOString().split('T')[0];
+
+    for (const item of items) {
+      // Refresh balances
+      const acctResp = await plaidClient.accounts.get({ access_token: item.access_token });
+      for (const acct of acctResp.accounts) {
+        await pool.query(
+          `UPDATE plaid_accounts SET current_balance=$1, available_balance=$2, balance_updated_at=NOW() WHERE account_id=$3`,
+          [acct.balances.current, acct.balances.available, acct.account_id]
+        );
+      }
+
+      // Fetch transactions
+      const txResp = await plaidClient.transactions.get({
+        access_token: item.access_token,
+        start_date: start,
+        end_date: end,
+        options: { count: 500 },
+      });
+
+      for (const tx of txResp.transactions) {
+        await pool.query(
+          `INSERT INTO plaid_transactions (account_id, transaction_id, name, amount, date, category, merchant_name, pending)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           ON CONFLICT (transaction_id) DO UPDATE SET name=$3, amount=$4, date=$5, category=$6, merchant_name=$7, pending=$8`,
+          [tx.account_id, tx.transaction_id, tx.name, tx.amount, tx.date,
+           tx.personal_finance_category?.primary || (tx.category || []).join(', '),
+           tx.merchant_name, tx.pending]
+        );
+      }
+      totalCount += txResp.transactions.length;
+    }
+
+    res.json({ ok: true, count: totalCount });
+  } catch (err) {
+    console.error('Plaid sync error:', err.response?.data || err.message);
+    res.status(500).json({ error: 'Failed to sync transactions' });
+  }
+});
+
+// Get transactions
+app.get('/api/plaid/transactions', async (req, res) => {
+  try {
+    const days = parseInt(req.query.days) || 30;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    const { rows } = await pool.query(
+      `SELECT t.*, a.name as account_name, a.mask, i.institution_name
+       FROM plaid_transactions t
+       JOIN plaid_accounts a ON a.account_id = t.account_id
+       JOIN plaid_items i ON i.item_id = a.item_id
+       WHERE t.date >= $1
+       ORDER BY t.date DESC, t.id DESC`,
+      [cutoff.toISOString().split('T')[0]]
+    );
+    res.json(rows.map(r => ({
+      id: r.transaction_id,
+      name: r.name,
+      amount: Number(r.amount),
+      date: r.date,
+      category: r.category,
+      merchantName: r.merchant_name,
+      pending: r.pending,
+      accountName: r.account_name,
+      accountMask: r.mask,
+      institution: r.institution_name,
+    })));
+  } catch (err) {
+    console.error('Plaid transactions error:', err);
+    res.status(500).json({ error: 'Failed to load transactions' });
+  }
+});
+
+// Get Plaid-derived balances for auto-fill (bank balance from Navy Federal, Amex owed)
+app.get('/api/plaid/balances', async (req, res) => {
+  try {
+    const { rows: accounts } = await pool.query(
+      `SELECT a.*, i.institution_name FROM plaid_accounts a
+       JOIN plaid_items i ON i.item_id = a.item_id`
+    );
+
+    let bankBalance = null;
+    let amexBalance = null;
+    let amexOwed = null;
+
+    for (const acct of accounts) {
+      const inst = (acct.institution_name || '').toLowerCase();
+      const name = (acct.name || '').toLowerCase();
+      const type = (acct.type || '').toLowerCase();
+
+      // Navy Federal checking/savings → bank balance
+      if (inst.includes('navy federal') && (type === 'depository')) {
+        // Use available balance if present, else current
+        const bal = acct.available_balance != null ? Number(acct.available_balance) : Number(acct.current_balance);
+        bankBalance = (bankBalance || 0) + bal;
+      }
+
+      // Amex credit card → amex balance + pending
+      if (inst.includes('american express') || inst.includes('amex')) {
+        const current = acct.current_balance != null ? Number(acct.current_balance) : 0;
+        amexBalance = (amexBalance || 0) + current;
+
+        // Sum pending transactions for this account
+        const { rows: pendingTx } = await pool.query(
+          `SELECT COALESCE(SUM(amount), 0) as total FROM plaid_transactions WHERE account_id = $1 AND pending = true`,
+          [acct.account_id]
+        );
+        const pendingTotal = Number(pendingTx[0].total);
+        amexOwed = (amexOwed || 0) + current + pendingTotal;
+      }
+    }
+
+    res.json({ bankBalance, amexBalance, amexOwed });
+  } catch (err) {
+    console.error('Plaid balances error:', err);
+    res.status(500).json({ error: 'Failed to get balances' });
+  }
+});
+
+// Detect paychecks from Plaid transactions (Navy Federal deposits)
+app.get('/api/plaid/detected-paychecks', async (req, res) => {
+  try {
+    // Look for incoming deposits (negative amounts in Plaid = money coming in)
+    const { rows } = await pool.query(
+      `SELECT t.name, t.amount, t.date, t.merchant_name, i.institution_name
+       FROM plaid_transactions t
+       JOIN plaid_accounts a ON a.account_id = t.account_id
+       JOIN plaid_items i ON i.item_id = a.item_id
+       WHERE LOWER(i.institution_name) LIKE '%navy federal%'
+         AND t.amount < 0
+         AND t.pending = false
+       ORDER BY t.date DESC`
+    );
+
+    const paychecks = [];
+    for (const tx of rows) {
+      const name = (tx.name || '').toLowerCase();
+      const merchant = (tx.merchant_name || '').toLowerCase();
+      const combined = name + ' ' + merchant;
+
+      // Brandon keywords — any single keyword match is enough
+      const brandonKeywords = ['crane', 'big b', 'payroll', 'salary', 'big b crane'];
+      const isBrandon = brandonKeywords.some(kw => combined.includes(kw));
+
+      let person = null;
+      if (isBrandon) {
+        person = 'Brandon';
+      } else if (combined.includes('ach') || combined.includes('credit') || combined.includes('deposit') || combined.includes('direct dep')) {
+        person = 'Chelsea';
+      }
+
+      if (person) {
+        paychecks.push({
+          person,
+          amount: Math.abs(Number(tx.amount)),
+          date: tx.date,
+          description: tx.name,
+        });
+      }
+    }
+
+    res.json(paychecks);
+  } catch (err) {
+    console.error('Detected paychecks error:', err);
+    res.status(500).json({ error: 'Failed to detect paychecks' });
+  }
+});
+
+// Detect bill payments from Plaid transactions
+app.get('/api/plaid/detected-bills', async (req, res) => {
+  try {
+    // Look for outgoing payments (positive amounts in Plaid = money going out)
+    const { rows } = await pool.query(
+      `SELECT t.name, t.amount, t.date, t.merchant_name, t.account_id, i.institution_name
+       FROM plaid_transactions t
+       JOIN plaid_accounts a ON a.account_id = t.account_id
+       JOIN plaid_items i ON i.item_id = a.item_id
+       WHERE t.amount > 0
+         AND t.pending = false
+       ORDER BY t.date DESC`
+    );
+
+    // Load bills to match against
+    const bills = await loaders.budget_bills();
+
+    // Define keyword → bill name mappings
+    const billMatchers = [
+      { keywords: ['champion', 'championmrt', 'mortgage'], billName: 'Mortgage' },
+      { keywords: ['sofi'], billName: 'CC' },
+      { keywords: ['weshare'], billName: 'Health Insurance' },
+      { keywords: ['state farm'], billName: 'Car Insurance', multiPayment: true },
+      { keywords: ['starlink'], billName: 'Starlink' },
+      { keywords: ['transfer to loan'], billName: 'Boat' },
+      { keywords: ['truist'], billName: 'Brinkley Payment' },
+      { keywords: ['at&t'], billName: 'Internet' },
+      { keywords: ['lazy nine', 'mud'], billName: 'Water' },
+      { keywords: ['verizon'], billName: 'Phones' },
+      { keywords: ['affirm'], billName: 'Treadmill' },
+      { keywords: ['us department of education', 'dept of education', 'education'], billName: 'Student Loans', multiPayment: true },
+      { keywords: ['pedernales'], billName: 'Electricity' },
+    ];
+
+    // Group payments by bill
+    const byBill = {};
+    for (const tx of rows) {
+      const combined = ((tx.name || '') + ' ' + (tx.merchant_name || '')).toLowerCase();
+
+      for (const matcher of billMatchers) {
+        if (matcher.keywords.some(kw => combined.includes(kw))) {
+          const bill = bills.find(b => b.name === matcher.billName);
+          if (bill) {
+            if (!byBill[bill.id]) {
+              byBill[bill.id] = {
+                billId: bill.id,
+                billName: bill.name,
+                billAmount: bill.amount,
+                multiPayment: matcher.multiPayment || false,
+                payments: [],
+              };
+            }
+            byBill[bill.id].payments.push({
+              amount: Number(tx.amount),
+              date: tx.date,
+              description: tx.name,
+            });
+          }
+          break;
+        }
+      }
+    }
+
+    // Return grouped: each bill with its payments and totals
+    const detected = Object.values(byBill).map(b => ({
+      ...b,
+      totalPaid: b.payments.reduce((s, p) => s + p.amount, 0),
+      paymentCount: b.payments.length,
+    }));
+
+    res.json(detected);
+  } catch (err) {
+    console.error('Detected bills error:', err);
+    res.status(500).json({ error: 'Failed to detect bills' });
+  }
+});
+
+// Remove a linked institution
+app.delete('/api/plaid/items/:itemId', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT access_token FROM plaid_items WHERE item_id = $1', [req.params.itemId]);
+    if (rows.length > 0) {
+      try { await plaidClient.item.remove({ access_token: rows[0].access_token }); } catch (e) { /* ok if already removed */ }
+    }
+    await pool.query('DELETE FROM plaid_items WHERE item_id = $1', [req.params.itemId]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Plaid delete error:', err);
+    res.status(500).json({ error: 'Failed to remove item' });
+  }
+});
 
 // PUT /api/data/version — no-op now (schema managed by normalized tables)
 app.put('/api/data/version', (req, res) => res.json({ ok: true }));
