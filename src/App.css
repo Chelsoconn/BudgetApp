@@ -842,6 +842,10 @@
   to { opacity: 1; transform: scale(1); }
 }
 
+.mobile-theme-switcher {
+  display: none;
+}
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 900px) {
   .sidebar { width: 56px; min-width: 56px; }
@@ -877,19 +881,21 @@
     justify-content: center;
   }
   .sidebar-logo { display: none; }
-  .theme-switcher {
-    display: flex !important;
-    flex-direction: row;
+  .mobile-theme-switcher {
+    display: block;
     position: fixed;
     top: 12px; right: 12px;
     z-index: 1001;
+  }
+  .mobile-theme-switcher .theme-switcher {
+    display: flex;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 4px;
     box-shadow: 0 4px 16px rgba(0,0,0,0.3);
   }
-  .theme-switcher .theme-btn {
+  .mobile-theme-switcher .theme-btn {
     width: 36px; height: 36px;
   }
   .nav-section {

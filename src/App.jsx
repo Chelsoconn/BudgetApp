@@ -371,6 +371,9 @@ function AuthenticatedApp({ onLogout }) {
         </div>
       </nav>
 
+      <div className="mobile-theme-switcher">
+        <ThemeSwitcher theme={theme} setTheme={setTheme} />
+      </div>
       <main className="main">
         {!location.pathname.startsWith('/chat') && <UndoRedo onRestore={(key, data) => {
           // Cancel ALL pending saves first to prevent overwrites
