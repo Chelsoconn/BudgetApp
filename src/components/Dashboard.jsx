@@ -95,7 +95,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
         </div>
       ) : dashNote ? (
         <div className="dash-note mb-4" onClick={() => { setNoteInput(dashNote); setEditingNote(true); }}>
-          <span className="dash-note-icon">&#10024;</span>
+          <span className="dash-note-icon" style={{ fontStyle: 'normal' }}>"</span>
           <span className="dash-note-text">{dashNote}</span>
           <span className="dash-note-edit-hint">tap to edit</span>
         </div>
