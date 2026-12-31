@@ -47,7 +47,6 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
     } catch { return undefined; }
   };
 
-  const totalBills = bills.reduce((s, b) => s + b.amount, 0);
   const month = months[selectedIdx];
   const [bankInput, setBankInput] = useState(String(month?.bankBalance ?? ''));
   const [amexInput, setAmexInput] = useState(String(month?.amexBalance ?? ''));

@@ -1,6 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { fmt, pct } from '../utils/format';
-import { categoryColors } from '../data/budgetData';
+import { fmt } from '../utils/format';
 import { computeAllMonths, computeMonthFinancials, computeCarryover } from '../utils/computeMonth';
 
 export default function Dashboard({ bills, debts, months, dashNote, setDashNote }) {
@@ -40,11 +39,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
   const decAfterIdx = allMonths.findIndex((m) => m.year === yearAfter && m.name === 'December');
   const endOfYearAfter = decAfterIdx >= 0 ? allMonths[decAfterIdx].monthFinal : 0;
 
-  // Average overage per month = end of next year / remaining months
   const currentKey = curYear * 12 + now.getMonth();
-  const decNextKey = nextYear * 12 + 11;
-  const remainingMonths = Math.max(1, decNextKey - currentKey + 1);
-  const avgPerMonth = endOfNextYear / remainingMonths;
 
   // Savings projection data — only current month and forward
   const savingsData = allMonths
@@ -56,18 +51,6 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       label: `${m.name} ${m.year}`,
       savings: m.monthFinal,
     }));
-
-  // Category breakdown
-  const byCategory = {};
-  bills.forEach((b) => {
-    byCategory[b.category] = (byCategory[b.category] ?? 0) + b.amount;
-  });
-  const categoryList = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
-
-  // Credit card utilization
-  const ccDebt = debts.creditCards.reduce((s, d) => s + d.amount, 0);
-  const ccLimit = debts.creditCards.reduce((s, d) => s + (d.limit ?? 0), 0);
-  const ccUtil = pct(ccDebt, ccLimit);
 
   return (
     <div>

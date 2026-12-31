@@ -424,23 +424,18 @@
 .flex { display: flex; }
 .flex-col { flex-direction: column; }
 .items-center { align-items: center; }
-.items-start { align-items: flex-start; }
 .justify-between { justify-content: space-between; }
 .justify-end { justify-content: flex-end; }
 .gap-1 { gap: 4px; }
 .gap-2 { gap: 8px; }
 .gap-3 { gap: 12px; }
-.gap-4 { gap: 16px; }
-.gap-6 { gap: 24px; }
 .flex-1 { flex: 1; }
-.w-full { width: 100%; }
 
 /* Spacing */
 .mt-1 { margin-top: 4px; }
 .mt-2 { margin-top: 8px; }
 .mt-3 { margin-top: 12px; }
 .mt-4 { margin-top: 16px; }
-.mt-6 { margin-top: 24px; }
 .mb-1 { margin-bottom: 4px; }
 .mb-2 { margin-bottom: 8px; }
 .mb-3 { margin-bottom: 12px; }
@@ -450,11 +445,9 @@
 .text-xs { font-size: 11px; }
 .text-sm { font-size: 13px; }
 .text-lg { font-size: 18px; }
-.text-xl { font-size: 22px; }
 .text-muted { color: var(--text-muted); }
 .text-green { color: var(--green); }
 .text-red { color: var(--red); }
-.text-yellow { color: var(--yellow); }
 .text-accent { color: var(--accent-hover); }
 .font-bold { font-weight: 700; }
 .font-semibold { font-weight: 600; }
@@ -543,21 +536,6 @@
   margin: 16px 0;
 }
 
-/* Input row */
-.input-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Month tabs */
-.month-tabs {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-
 .month-tab {
   padding: 6px 14px;
   border-radius: 999px;
@@ -604,10 +582,6 @@
 .paycheck-item:last-child { border-bottom: none; }
 
 /* Debt */
-.debt-category {
-  margin-bottom: 24px;
-}
-
 .debt-item {
   display: flex;
   align-items: center;
@@ -708,13 +682,6 @@
   flex-shrink: 0;
 }
 
-/* Donut chart placeholder */
-.donut-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .donut-legend-item {
   display: flex;
   align-items: center;
@@ -722,23 +689,10 @@
   font-size: 13px;
 }
 
-.donut-legend-bar {
-  flex: 1;
-  height: 4px;
-  background: var(--surface2);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.donut-legend-fill {
-  height: 100%;
-  border-radius: 2px;
-}
-
 /* Responsive */
 @media (max-width: 900px) {
   .sidebar { width: 60px; min-width: 60px; }
-  .sidebar-logo, .nav-section-label { display: none; }
+  .sidebar-logo { display: none; }
   .nav-item span { display: none; }
   .nav-item { justify-content: center; padding: 10px; }
   .main { padding: 16px; }

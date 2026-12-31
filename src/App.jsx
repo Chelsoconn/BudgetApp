@@ -39,7 +39,6 @@ const NAV_BUDGET = [
 ];
 
 function App() {
-  const location = useLocation();
   const [authed, setAuthed] = useState(null);
 
   useEffect(() => {
@@ -68,6 +67,7 @@ function SaveIndicator() {
 }
 
 function AuthenticatedApp({ onLogout }) {
+  const location = useLocation();
   const [bills, setBillsRaw, snapshotBills, cancelBills, billsLoaded] = usePersistedState('budget_bills', initialBills);
   const [debts, setDebtsRaw, snapshotDebts, cancelDebts, debtsLoaded] = usePersistedState('budget_debts', initialDebts);
   const [months, setMonthsRaw, snapshotMonths, cancelMonths, monthsLoaded] = usePersistedState('budget_months', initialMonths);

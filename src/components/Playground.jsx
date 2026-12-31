@@ -17,7 +17,6 @@ const TABS = [
 
 // Minimal inline dashboard for playground (no dashNote, no routing)
 function PgDashboard({ bills, debts, months }) {
-  const totalBills = bills.reduce((s, b) => s + b.amount, 0);
   const allMonths = computeAllMonths(months, bills);
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const now = new Date();
@@ -87,7 +86,6 @@ function PgMonthly({ bills, months, setMonths, paycheckConfig }) {
   const [billsExpanded, setBillsExpanded] = useState(false);
   const [editingLabel, setEditingLabel] = useState(null);
 
-  const totalBills = bills.reduce((s, b) => s + b.amount, 0);
   const month = months[selectedIdx];
   const updateMonth = (updates) => setMonths(months.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
 

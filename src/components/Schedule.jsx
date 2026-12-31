@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 
 // Anchor: March 26 2026 = start of a work hitch
 // Pattern: 14 days work, 7 days home (21-day cycle)

@@ -27,7 +27,6 @@ export default function Debt({ debts, setDebts }) {
   // Safe reference that always has all sections
   const safeDebts = { ...debts, personalLoans: debts.personalLoans ?? [], house: debts.house ?? [] };
   // Total debt excludes sections marked excludeFromTotal (house)
-  const excludeKeys = new Set(debtSections.filter(s => s.excludeFromTotal).map(s => s.key));
   const totalDebt = debtSections.filter(s => !s.excludeFromTotal).reduce((s, sec) => s + (safeDebts[sec.key] ?? []).reduce((s2, d) => s2 + d.amount, 0), 0);
   const ccLimit = safeDebts.creditCards.reduce((s, d) => s + (d.limit ?? 0), 0);
   const ccUsed = safeDebts.creditCards.reduce((s, d) => s + d.amount, 0);
