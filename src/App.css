@@ -863,28 +863,49 @@
     position: fixed;
     bottom: 0; left: 0; right: 0;
     top: auto;
-    height: 60px;
+    height: auto;
+    min-height: 56px;
     z-index: 1000;
     border-right: none;
     border-top: 1px solid var(--sidebar-border);
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 0 4px;
+    padding: 6px 4px;
+    padding-bottom: env(safe-area-inset-bottom, 6px);
     gap: 0;
+    align-items: center;
+    justify-content: center;
   }
   .sidebar-logo { display: none; }
-  .theme-switcher { display: none; }
+  .theme-switcher {
+    display: flex !important;
+    flex-direction: row;
+    position: fixed;
+    top: 8px; right: 8px;
+    z-index: 1001;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
   .nav-section {
     display: flex; flex-direction: row; gap: 0;
     border: none !important; margin: 0 !important; padding: 0 !important;
   }
   .nav-section > div[style] { display: none; } /* hide section labels */
   .nav-item {
-    justify-content: center; padding: 8px 12px;
-    flex-direction: column; gap: 2px; min-width: 48px;
+    justify-content: center;
+    padding: 10px 14px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 44px;
+    -webkit-tap-highlight-color: transparent;
   }
   .nav-item span:not(.nav-icon) { display: none; }
   .nav-item .nav-icon { margin: 0; }
+  .nav-item .nav-icon svg { width: 22px; height: 22px; }
   .nav-item span[style] { display: none; } /* hide badges in nav */
   .logout-btn { display: none; }
   .main {
