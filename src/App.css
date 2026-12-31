@@ -856,6 +856,48 @@
 }
 
 @media (max-width: 600px) {
+  .app { flex-direction: column; }
+  .sidebar {
+    width: 100%; min-width: 100%;
+    flex-direction: row;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    top: auto;
+    height: 60px;
+    z-index: 1000;
+    border-right: none;
+    border-top: 1px solid var(--sidebar-border);
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 4px;
+    gap: 0;
+  }
+  .sidebar-logo { display: none; }
+  .theme-switcher { display: none; }
+  .nav-section {
+    display: flex; flex-direction: row; gap: 0;
+    border: none !important; margin: 0 !important; padding: 0 !important;
+  }
+  .nav-section > div[style] { display: none; } /* hide section labels */
+  .nav-item {
+    justify-content: center; padding: 8px 12px;
+    flex-direction: column; gap: 2px; min-width: 48px;
+  }
+  .nav-item span:not(.nav-icon) { display: none; }
+  .nav-item .nav-icon { margin: 0; }
+  .nav-item span[style] { display: none; } /* hide badges in nav */
+  .logout-btn { display: none; }
+  .main {
+    padding: 16px 14px 80px 14px; /* bottom padding for fixed nav */
+    max-width: 100%;
+    font-size: 14px;
+  }
+  .card { padding: 14px; }
   .grid-4 { grid-template-columns: 1fr; }
   .grid-3 { grid-template-columns: 1fr; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .section-heading { font-size: 15px; }
+  .paycheck-item { font-size: 13px; }
+  .editable-amount { width: 70px !important; font-size: 13px; }
+  h2 { font-size: 20px; }
 }
