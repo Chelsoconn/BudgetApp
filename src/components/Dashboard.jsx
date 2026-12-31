@@ -145,7 +145,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
       {/* Net savings projection */}
       <div className="card mb-4">
-        <div className="section-heading">📈 Net Savings Projection</div>
+        <div className="section-heading">Net Savings Projection</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 500, overflowY: 'auto' }}>
           {savingsData.map((m, i) => {
             const max = Math.max(...savingsData.map((x) => Math.abs(x.savings)), 1);
@@ -254,7 +254,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
         return (
           <div className="card">
-            <div className="section-heading">💰 Yearly Lifestyle Cost ({snapshotYear} Snapshot)</div>
+            <div className="section-heading">Yearly Lifestyle Cost ({snapshotYear} Snapshot)</div>
             <div className="grid-3 mb-4" style={{ gap: 12 }}>
               <div className="stat-card">
                 <div className="stat-label">After-Tax Needed</div>

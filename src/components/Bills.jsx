@@ -148,7 +148,7 @@ export default function Bills({ bills, setBills }) {
                 </td>
                 <td>
                   <div className="flex gap-1 justify-end">
-                    <button className="btn-icon" title="Edit" onClick={() => openEdit(bill)}>✏️</button>
+                    <button className="btn-icon" title="Edit" onClick={() => openEdit(bill)}>Edit</button>
                     <button className="btn-danger btn-sm" onClick={() => remove(bill.id)}>✕</button>
                   </div>
                 </td>

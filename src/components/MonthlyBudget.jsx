@@ -424,7 +424,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
       {/* Current account balances */}
       <div className="card mb-4" style={{ borderColor: 'var(--accent)', borderWidth: 1 }}>
-        <div className="section-heading" style={{ marginBottom: 14 }}>🏦 Current Account Balances</div>
+        <div className="section-heading" style={{ marginBottom: 14 }}>Current Account Balances</div>
         <div className="grid-2">
           <div>
             <div className="form-label mb-1" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>Bank Account{plaidLinked.bank && <span style={{ fontSize: 10, background: 'rgba(34,197,94,0.15)', color: '#22c55e', borderRadius: 4, padding: '1px 6px', fontWeight: 700 }}>PLAID</span>}</div>
@@ -537,7 +537,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
       {month.notes && (
         <div className="note-box mb-4">
-          <span>⚠️</span>
+          <span style={{ fontWeight: 700 }}>!</span>
           <span>{month.notes}</span>
         </div>
       )}
@@ -711,7 +711,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
       <div className="grid-2 mb-4">
         {/* Expenses */}
         <div className="card">
-          <div className="section-heading" style={{ marginBottom: 12 }}>📋 Expenses</div>
+          <div className="section-heading" style={{ marginBottom: 12 }}>Expenses</div>
 
           {/* Bills — expandable */}
           <div className="summary-row" style={{ cursor: 'pointer' }} onClick={() => setBillsExpanded((v) => !v)}>
@@ -900,7 +900,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
       {/* Adjustments */}
       <div className="card mb-4">
         <div className="flex justify-between items-center mb-3">
-          <div className="section-heading" style={{ margin: 0 }}>🔄 One-Time Adjustments</div>
+          <div className="section-heading" style={{ margin: 0 }}>One-Time Adjustments</div>
           <button className="btn-ghost btn-sm" onClick={() => setShowAddAdj(!showAddAdj)}>+ Add</button>
         </div>
         {(month.adjustments ?? []).length === 0 && <p className="text-muted text-sm">No adjustments this month</p>}
@@ -948,7 +948,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
       {/* Final total */}
       <div className="card mb-4" style={{ borderColor: monthFinal >= 0 ? 'var(--green)' : 'var(--red)' }}>
-        <div className="section-label mb-3">📊 {month.name} Final</div>
+        <div className="section-label mb-3">{month.name} Final</div>
 
         {/* Carryover — editable override */}
         {(carryover !== 0 || month.carryoverOverride !== undefined) && (
@@ -1094,7 +1094,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
       {/* Notes */}
       <div className="card">
-        <div className="section-heading" style={{ marginBottom: 10 }}>📝 Notes</div>
+        <div className="section-heading" style={{ marginBottom: 10 }}>Notes</div>
         <textarea value={month.notes ?? ''} onChange={(e) => updateMonth({ notes: e.target.value })} placeholder="Add notes for this month..." style={{ width: '100%', minHeight: 80, resize: 'vertical' }} />
       </div>
 

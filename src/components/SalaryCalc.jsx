@@ -145,7 +145,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
 
       {/* Paycheck pattern visualization */}
       <div className="card mb-4">
-        <div className="section-heading">📅 Brandon's 3-Week Pay Cycle</div>
+        <div className="section-heading">Brandon's 3-Week Pay Cycle</div>
         <div className="flex gap-3 mb-4" style={{ flexWrap: 'wrap' }}>
           {CYCLE.map((type, i) => (
             <div
@@ -217,7 +217,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
 
       {/* Month scenarios */}
       <div className="card mb-4">
-        <div className="section-heading">📊 Monthly Income Scenarios</div>
+        <div className="section-heading">Monthly Income Scenarios</div>
         <div className="text-sm text-muted mb-3">
           Actual monthly income varies based on where in Brandon's 3-week cycle the month lands and how many Chelsea checks fall that month.
         </div>

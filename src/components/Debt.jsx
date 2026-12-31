@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { fmt, pct } from '../utils/format';
 
 const debtSections = [
-  { key: 'house', label: 'House', icon: '🏠', hasLimit: false, excludeFromTotal: true },
-  { key: 'vehicles', label: 'Vehicles', icon: '🚗', hasLimit: false },
-  { key: 'studentLoans', label: 'Student Loans', icon: '🎓', hasLimit: false },
-  { key: 'creditCards', label: 'Credit Cards', icon: '💳', hasLimit: true },
-  { key: 'personalLoans', label: 'Personal Loans', icon: '💰', hasLimit: false },
-  { key: 'medicalDebt', label: 'Medical Debt', icon: '🏥', hasLimit: false },
+  { key: 'house', label: 'House', icon: '', hasLimit: false, excludeFromTotal: true },
+  { key: 'vehicles', label: 'Vehicles', icon: '', hasLimit: false },
+  { key: 'studentLoans', label: 'Student Loans', icon: '', hasLimit: false },
+  { key: 'creditCards', label: 'Credit Cards', icon: '', hasLimit: true },
+  { key: 'personalLoans', label: 'Personal Loans', icon: '', hasLimit: false },
+  { key: 'medicalDebt', label: 'Medical Debt', icon: '', hasLimit: false },
 ];
 
 const debtColors = {
@@ -260,7 +260,7 @@ export default function Debt({ debts, setDebts }) {
                     onChange={(e) => updateAmount(section.key, item.id, e.target.value)}
                     onFocus={(e) => e.target.select()}
                   />
-                  <button className="btn-icon" onClick={() => openEdit(section.key, item)}>✏️</button>
+                  <button className="btn-icon" onClick={() => openEdit(section.key, item)}>Edit</button>
                   <button className="btn-danger btn-sm" onClick={() => remove(section.key, item.id)}>✕</button>
                 </div>
               </div>

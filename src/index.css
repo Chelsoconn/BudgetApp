@@ -22,14 +22,14 @@
   --accent-muted: rgba(56, 139, 253, 0.15);
   --accent-glow: rgba(56, 139, 253, 0.06);
 
-  --green: #3fb950;
-  --green-muted: rgba(63, 185, 80, 0.1);
-  --red: #f85149;
-  --red-muted: rgba(248, 81, 73, 0.1);
-  --yellow: #d29922;
-  --yellow-muted: rgba(210, 153, 34, 0.1);
-  --success: #3fb950;
-  --danger: #f85149;
+  --green: #34d399;
+  --green-muted: rgba(52, 211, 153, 0.1);
+  --red: #ef4444;
+  --red-muted: rgba(239, 68, 68, 0.1);
+  --yellow: #fbbf24;
+  --yellow-muted: rgba(251, 191, 36, 0.1);
+  --success: #34d399;
+  --danger: #ef4444;
 
   --text: #e6edf3;
   --text-secondary: #8b949e;
@@ -118,14 +118,14 @@
   --accent-muted: rgba(91, 154, 255, 0.15);
   --accent-glow: rgba(91, 154, 255, 0.06);
 
-  --green: #3fb950;
-  --green-muted: rgba(63, 185, 80, 0.1);
-  --red: #f85149;
-  --red-muted: rgba(248, 81, 73, 0.1);
-  --yellow: #d29922;
-  --yellow-muted: rgba(210, 153, 34, 0.1);
-  --success: #3fb950;
-  --danger: #f85149;
+  --green: #34d399;
+  --green-muted: rgba(52, 211, 153, 0.1);
+  --red: #ef4444;
+  --red-muted: rgba(239, 68, 68, 0.1);
+  --yellow: #fbbf24;
+  --yellow-muted: rgba(251, 191, 36, 0.1);
+  --success: #34d399;
+  --danger: #ef4444;
 
   --text: #e4eaf6;
   --text-secondary: #8b9cc0;
