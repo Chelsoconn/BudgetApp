@@ -3,6 +3,7 @@ import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import './App.css';
 import { initialBills, initialDebts, initialMonths, brandonSmall, brandonBig, chelseaPaycheck, truckAllowance, generatePaychecks } from './data/budgetData';
 import { usePersistedState, useSaveStatus } from './hooks/usePersistedState';
+import { getBudgetNow } from './utils/budgetDate';
 import Dashboard from './components/Dashboard';
 import Bills from './components/Bills';
 import MonthlyBudget from './components/MonthlyBudget';
@@ -142,8 +143,7 @@ function AuthenticatedApp({ onLogout }) {
   // Ensures both next year and year after exist (so we always have 2 years ahead)
   useEffect(() => {
     if (!allLoaded) return;
-    const now = new Date();
-    const curYear = now.getFullYear();
+    const { year: curYear } = getBudgetNow();
     const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     const excludeLabels = ['teeth', 'house', 'cc'];
 

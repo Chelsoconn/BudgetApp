@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fmt, fmtDate } from '../utils/format';
 import { computeMonthFinancials, computeCarryover } from '../utils/computeMonth';
+import { getBudgetNow } from '../utils/budgetDate';
 
 const toSlug = (m) => `${m.name.toLowerCase()}-${m.year}`;
 
@@ -10,7 +11,8 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const navigate = useNavigate();
 
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const now = new Date();
+  const budgetNow = getBudgetNow();
+  const now = { getMonth: () => budgetNow.month, getFullYear: () => budgetNow.year };
   const currentKey = now.getFullYear() * 12 + now.getMonth();
   const monthKey = (m) => m.year * 12 + monthNames.indexOf(m.name);
 

@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { fmt } from '../utils/format';
 import { computeAllMonths, computeMonthFinancials, computeCarryover } from '../utils/computeMonth';
+import { getBudgetNow } from '../utils/budgetDate';
 
 export default function Dashboard({ bills, debts, months, dashNote, setDashNote }) {
   const [editingNote, setEditingNote] = useState(false);
@@ -14,11 +15,12 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
 
   const allMonths = useMemo(() => computeAllMonths(months, bills), [months, bills]);
 
-  // Current month = based on today's date
+  // Current month = based on budget date (switches at 6pm CST on last day)
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const now = new Date();
-  const curMonthName = monthNames[now.getMonth()];
-  const curYear = now.getFullYear();
+  const budgetNow = getBudgetNow();
+  const now = { getMonth: () => budgetNow.month, getFullYear: () => budgetNow.year };
+  const curMonthName = monthNames[budgetNow.month];
+  const curYear = budgetNow.year;
   const curIdx = months.findIndex((m) => m.year === curYear && m.name === curMonthName);
   const currentMonth = months[curIdx >= 0 ? curIdx : 0];
   const currentCarryover = computeCarryover(months, bills, curIdx >= 0 ? curIdx : 0);
@@ -145,7 +147,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       {/* Net savings projection */}
       <div className="card mb-4">
         <div className="section-heading">Net Savings Projection</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 500, overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 500, overflowY: 'auto', paddingRight: 12 }}>
           {savingsData.map((m, i) => {
             const max = Math.max(...savingsData.map((x) => Math.abs(x.savings)), 1);
             const isNeg = m.savings < 0;
