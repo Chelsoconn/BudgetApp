@@ -6,7 +6,7 @@ import { getBudgetNow } from '../utils/budgetDate';
 
 const toSlug = (m) => `${m.name.toLowerCase()}-${m.year}`;
 
-export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig }) {
+export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig, standalone }) {
   const { monthSlug } = useParams();
   const navigate = useNavigate();
 
@@ -16,18 +16,26 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const currentKey = now.getFullYear() * 12 + now.getMonth();
   const monthKey = (m) => m.year * 12 + monthNames.indexOf(m.name);
 
-  const selectedIdx = (() => {
+  // When standalone (playground), use internal state instead of URL routing
+  const [standaloneIdx, setStandaloneIdx] = useState(() => {
+    const curName = monthNames[budgetNow.month];
+    const idx = months.findIndex((m) => m.year === budgetNow.year && m.name === curName);
+    return idx >= 0 ? idx : 0;
+  });
+
+  const selectedIdx = standalone ? standaloneIdx : (() => {
     if (monthSlug) {
       const idx = months.findIndex((m) => toSlug(m) === monthSlug);
       if (idx >= 0) return idx;
     }
-    // Default to current month
     const curName = monthNames[now.getMonth()];
     const idx = months.findIndex((m) => m.year === now.getFullYear() && m.name === curName);
     return idx >= 0 ? idx : 0;
   })();
 
-  const setSelectedIdx = (i) => navigate(`/monthly/${toSlug(months[i])}`, { replace: true });
+  const setSelectedIdx = standalone
+    ? (i) => setStandaloneIdx(typeof i === 'function' ? i(standaloneIdx) : i)
+    : (i) => navigate(`/monthly/${toSlug(months[i])}`, { replace: true });
   const [showArchived, setShowArchived] = useState(false);
   const [showAddPaycheck, setShowAddPaycheck] = useState(false);
   const [showAddAdj, setShowAddAdj] = useState(false);
@@ -65,6 +73,8 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const [plaidLinked, setPlaidLinked] = useState({ bank: false, amex: false });
   const [reconciledChecks, setReconciledChecks] = useState([]); // tracks which checks were auto-removed
   useEffect(() => {
+    // Skip Plaid integration in standalone/playground mode
+    if (standalone) return;
     const curName = monthNames[now.getMonth()];
     const curYear = now.getFullYear();
     // Only auto-fill the current month
