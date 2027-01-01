@@ -70,6 +70,11 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
     // Only auto-fill the current month
     if (month?.name !== curName || month?.year !== curYear) return;
 
+    // Current month never carries over — bank balance already includes prior months
+    if (month.carryoverOverride !== 0) {
+      setMonths(prev => prev.map((m, i) => i === selectedIdx ? { ...m, carryoverOverride: 0 } : m));
+    }
+
     Promise.all([
       fetch('/api/plaid/balances').then(r => r.json()),
       fetch('/api/plaid/detected-paychecks').then(r => r.json()),
@@ -81,8 +86,6 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
       if (balanceData.bankBalance != null) {
         linked.bank = true;
         updates.bankBalance = balanceData.bankBalance;
-        // Bank balance already includes prior month's leftover, so zero out carryover
-        updates.carryoverOverride = 0;
       }
       if (balanceData.amexBalance != null) {
         linked.amex = true;
