@@ -42,6 +42,13 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
   const decAfterIdx = allMonths.findIndex((m) => m.year === yearAfter && m.name === 'December');
   const endOfYearAfter = decAfterIdx >= 0 ? allMonths[decAfterIdx].monthFinal : 0;
 
+  // Per-year net overage (what each year adds, not cumulative)
+  const decPriorIdx = allMonths.findIndex((m) => m.year === thisYear - 1 && m.name === 'December');
+  const startOfThisYear = decPriorIdx >= 0 ? allMonths[decPriorIdx].monthFinal : 0;
+  const thisYearNet = endOfThisYear - startOfThisYear;
+  const nextYearNet = endOfNextYear - endOfThisYear;
+  const yearAfterNet = endOfYearAfter - endOfNextYear;
+
   const currentKey = curYear * 12 + now.getMonth();
 
   // Savings projection data — only current month and forward
@@ -111,17 +118,27 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       {(() => {
         // Blended tax rate: Brandon 18.68% on $225k, Chelsea 22.39% on $145k
         const blended = (225000 * 0.1868 + 145000 * 0.2239) / 370000;
-        const pretax = (val) => val / (1 - blended);
+        const yearData = [
+          [thisYear, endOfThisYear, thisYearNet, Math.max(1, 12 - budgetNow.month)],
+          [nextYear, endOfNextYear, nextYearNet, 12],
+          [yearAfter, endOfYearAfter, yearAfterNet, 12],
+        ];
         return (
       <div className="grid-3 mb-4">
-        {[[thisYear, endOfThisYear], [nextYear, endOfNextYear], [yearAfter, endOfYearAfter]].map(([yr, val]) => (
+        {yearData.map(([yr, val, yearNet, monthsInYear]) => {
+          const avgMonthly = yearNet / monthsInYear;
+          const pretaxYearly = (avgMonthly * monthsInYear) / (1 - blended);
+          return (
           <div key={yr} className="stat-card" style={{ borderColor: val >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
             <div className="stat-label">End of {yr}</div>
             <div className={`stat-value ${val >= 0 ? 'text-green' : 'text-red'}`}>{fmt(val)}</div>
             <div className="stat-sub">December {yr} final</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Pretax: {fmt(pretax(val))}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+              Pretax {yr}: {fmt(pretaxYearly)} ({fmt(avgMonthly / (1 - blended))}/mo)
+            </div>
           </div>
-        ))}
+          );
+        })}
       </div>
         );
       })()}
