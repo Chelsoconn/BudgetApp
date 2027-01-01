@@ -181,6 +181,15 @@ function AuthenticatedApp({ onLogout }) {
               ? (templateMonth.expenses ?? []).map(e => ({ ...e }))
               : [{ label: 'Spending', amount: 2150 }];
           }
+          // Ensure hasTruck flag exists on first Brandon paycheck for 2027+
+          if (targetYear >= 2027 && m.paychecks && m.paychecks.length > 0 && !m.paychecks.some(p => p.hasTruck)) {
+            const firstBrandonIdx = m.paychecks.findIndex(p => p.person === 'Brandon');
+            if (firstBrandonIdx >= 0) {
+              fixes.paychecks = (fixes.paychecks || [...m.paychecks]).map((p, i) =>
+                i === firstBrandonIdx ? { ...p, hasTruck: true } : p
+              );
+            }
+          }
           if (Object.keys(fixes).length === 0) return m;
           fixedAny = true;
           return { ...m, ...fixes };

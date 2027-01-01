@@ -16,9 +16,8 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
     setPaycheckConfig({ ...paycheckConfig, [key]: n });
 
     // Update matching paychecks in all months
-    setMonths(months.map((m) => ({
-      ...m,
-      paychecks: m.paychecks.map((p) => {
+    setMonths(months.map((m) => {
+      let paychecks = m.paychecks.map((p) => {
         if (key === 'brandonSmall' && p.person === 'Brandon' && p.type === 'small' && p.amount === prev) {
           return { ...p, amount: n };
         }
@@ -32,8 +31,20 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
           return { ...p, amount: p.amount - (prev ?? 1400) + n };
         }
         return p;
-      }),
-    })));
+      });
+      // If changing truck allowance and no paycheck in this month has hasTruck,
+      // flag the first Brandon paycheck (assume truck was already included in amount,
+      // so adjust by the difference from old to new)
+      if (key === 'truckAllowance' && !paychecks.some(p => p.hasTruck)) {
+        const firstBrandonIdx = paychecks.findIndex(p => p.person === 'Brandon');
+        if (firstBrandonIdx >= 0) {
+          paychecks = paychecks.map((pp, i) =>
+            i === firstBrandonIdx ? { ...pp, amount: pp.amount - (prev ?? 1400) + n, hasTruck: true } : pp
+          );
+        }
+      }
+      return { ...m, paychecks };
+    }));
   };
 
   // Typical month scenarios
