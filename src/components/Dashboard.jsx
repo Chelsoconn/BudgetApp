@@ -18,7 +18,8 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
   // Current month = based on budget date (switches at 6pm CST on last day)
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const budgetNow = getBudgetNow();
-  const now = { getMonth: () => budgetNow.month, getFullYear: () => budgetNow.year };
+  const realNow = new Date();
+  const now = { getMonth: () => budgetNow.month, getFullYear: () => budgetNow.year, getDate: () => realNow.getDate() };
   const curMonthName = monthNames[budgetNow.month];
   const curYear = budgetNow.year;
   const curIdx = months.findIndex((m) => m.year === curYear && m.name === curMonthName);
