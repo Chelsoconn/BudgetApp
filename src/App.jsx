@@ -16,6 +16,8 @@ import BusinessExpenses from './components/BusinessExpenses';
 import Login from './components/Login';
 import UndoRedo from './components/UndoRedo';
 import BankAccounts from './components/BankAccounts';
+import AdminPanel from './components/AdminPanel';
+import OnboardingWizard from './components/OnboardingWizard';
 
 // Theme management
 function useTheme() {
@@ -80,7 +82,7 @@ const NAV_BUDGET = [
 ];
 
 function App() {
-  const [authed, setAuthed] = useState(null);
+  const [user, setUser] = useState(undefined); // undefined = loading, null = not authed, object = authed
 
   // Apply saved theme immediately on app load
   useEffect(() => {
@@ -89,13 +91,19 @@ function App() {
   }, []);
 
   useEffect(() => {
-    fetch('/api/auth-check').then(r => r.json()).then(d => setAuthed(d.authenticated)).catch(() => setAuthed(false));
+    fetch('/api/auth-check').then(r => r.json()).then(d => {
+      setUser(d.authenticated ? d.user : null);
+    }).catch(() => setUser(null));
   }, []);
 
-  if (authed === null) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>Loading...</div>;
-  if (!authed) return <Login onLogin={() => setAuthed(true)} />;
+  if (user === undefined) return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>Loading...</div>;
+  if (!user) return <Login onLogin={(u) => setUser(u)} />;
 
-  return <AuthenticatedApp onLogout={() => setAuthed(false)} />;
+  if (!user.onboardingComplete) {
+    return <OnboardingWizard user={user} onComplete={() => setUser({ ...user, onboardingComplete: true })} onLogout={() => setUser(null)} />;
+  }
+
+  return <AuthenticatedApp user={user} onLogout={() => setUser(null)} />;
 }
 
 function SaveIndicator() {
@@ -113,7 +121,7 @@ function SaveIndicator() {
   );
 }
 
-function AuthenticatedApp({ onLogout }) {
+function AuthenticatedApp({ user, onLogout }) {
   const [theme, setTheme] = useTheme();
   const location = useLocation();
   const [bills, setBillsRaw, snapshotBills, cancelBills, billsLoaded] = usePersistedState('budget_bills', initialBills);
@@ -152,6 +160,9 @@ function AuthenticatedApp({ onLogout }) {
 
     // Generate for next year and year after (always have current + 2 years)
     // Also regenerate if paychecks have wrong amounts (migration fix)
+    const eNames = paycheckConfig.earnerNames || ['Brandon', 'Chelsea'];
+    const e1Name = eNames[0];
+    const e2Name = eNames[1];
     const bSmall = paycheckConfig.brandonSmall ?? brandonSmall;
     const cPay = paycheckConfig.chelseaPay ?? chelseaPaycheck;
     for (const targetYear of [curYear + 1, curYear + 2]) {
@@ -166,11 +177,11 @@ function AuthenticatedApp({ onLogout }) {
           if (!m.paychecks || m.paychecks.length === 0) {
             const mi = monthNames.indexOf(m.name);
             fixes.paychecks = generatePaychecks(targetYear, mi).map(p => {
-              if (p.person === 'Brandon') {
+              if (p.person === 'Brandon' || p.person === e1Name) {
                 const base = p.type === 'big' ? (paycheckConfig.brandonBig ?? brandonBig) : bSmall;
                 return p.hasTruck ? { ...p, amount: base + (paycheckConfig.truckAllowance ?? truckAllowance) } : { ...p, amount: base };
               }
-              if (p.person === 'Chelsea') return { ...p, amount: cPay };
+              if (p.person === 'Chelsea' || p.person === e2Name) return { ...p, amount: cPay };
               return p;
             });
           }
@@ -181,9 +192,9 @@ function AuthenticatedApp({ onLogout }) {
               ? (templateMonth.expenses ?? []).map(e => ({ ...e }))
               : [{ label: 'Spending', amount: 2150 }];
           }
-          // Ensure hasTruck flag exists on first Brandon paycheck for 2027+
+          // Ensure hasTruck flag exists on first earner1 paycheck for 2027+
           if (targetYear >= 2027 && m.paychecks && m.paychecks.length > 0 && !m.paychecks.some(p => p.hasTruck)) {
-            const firstBrandonIdx = m.paychecks.findIndex(p => p.person === 'Brandon');
+            const firstBrandonIdx = m.paychecks.findIndex(p => p.person === 'Brandon' || p.person === e1Name);
             if (firstBrandonIdx >= 0) {
               fixes.paychecks = (fixes.paychecks || [...m.paychecks]).map((p, i) =>
                 i === firstBrandonIdx ? { ...p, hasTruck: true } : p
@@ -222,13 +233,13 @@ function AuthenticatedApp({ onLogout }) {
           year: targetYear,
           expenses,
           paychecks: generatePaychecks(targetYear, mi).map(p => {
-            if (p.person === 'Brandon') {
+            if (p.person === 'Brandon' || p.person === e1Name) {
               const base = p.type === 'big' ? (paycheckConfig.brandonBig ?? brandonBig) : (paycheckConfig.brandonSmall ?? brandonSmall);
               return p.hasTruck
                 ? { ...p, amount: base + (paycheckConfig.truckAllowance ?? truckAllowance) }
                 : { ...p, amount: base };
             }
-            if (p.person === 'Chelsea') return { ...p, amount: paycheckConfig.chelseaPay ?? chelseaPaycheck };
+            if (p.person === 'Chelsea' || p.person === e2Name) return { ...p, amount: paycheckConfig.chelseaPay ?? chelseaPaycheck };
             return p;
           }),
           adjustments,
@@ -369,6 +380,21 @@ function AuthenticatedApp({ onLogout }) {
           </NavLink>
         </div>
         <div style={{ marginTop: 'auto', padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {user.isAdmin && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              style={{ fontSize: 13 }}
+            >
+              <span className="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+              </span>
+              <span>Manage Users</span>
+            </NavLink>
+          )}
+          <div style={{ fontSize: 12, color: 'var(--sidebar-text)', padding: '0 12px', opacity: 0.7 }}>
+            {user.displayName}
+          </div>
           <ThemeSwitcher theme={theme} setTheme={setTheme} />
           <button
             className="logout-btn"
@@ -403,7 +429,7 @@ function AuthenticatedApp({ onLogout }) {
         }} />}
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard bills={bills} debts={debts} months={months} dashNote={dashNote} setDashNote={setDashNote} />} />
+          <Route path="/dashboard" element={<Dashboard bills={bills} debts={debts} months={months} dashNote={dashNote} setDashNote={setDashNote} paycheckConfig={paycheckConfig} />} />
           <Route path="/bills" element={<Bills bills={bills} setBills={setBills} />} />
           <Route path="/monthly" element={<MonthlyBudget bills={bills} months={months} setMonths={setMonths} paycheckConfig={paycheckConfig} />} />
           <Route path="/monthly/:monthSlug" element={<MonthlyBudget bills={bills} months={months} setMonths={setMonths} paycheckConfig={paycheckConfig} />} />
@@ -425,6 +451,7 @@ function AuthenticatedApp({ onLogout }) {
               mainBills={bills} mainDebts={debts} mainMonths={months} mainPaycheckConfig={paycheckConfig}
             />
           } />
+          {user.isAdmin && <Route path="/admin" element={<AdminPanel />} />}
         </Routes>
       </main>
     </div>

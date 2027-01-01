@@ -9,10 +9,11 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "start": "node server.cjs",
-    "dev:local": "DATABASE_URL=postgresql://chelseaoconnor@localhost:5432/budgetingapp_dev SESSION_SECRET=dev-secret-key NODE_ENV=development PLAID_CLIENT_ID=69cf40c8384006000ed7e65d PLAID_SECRET=cee70c3f1aa3d64e20e7e8f3e873cc PLAID_ENV=sandbox node server.cjs",
+    "dev:local": "DATABASE_URL=postgresql://chelseaoconnor@localhost:5432/budgetingapp_dev SESSION_SECRET=dev-secret-key NODE_ENV=development APP_PASSWORD=dev PLAID_CLIENT_ID=69cf40c8384006000ed7e65d PLAID_SECRET=cee70c3f1aa3d64e20e7e8f3e873cc PLAID_ENV=sandbox node server.cjs",
     "heroku-postbuild": "npm run build"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",
     "express": "^5.2.1",
     "express-session": "^1.19.0",

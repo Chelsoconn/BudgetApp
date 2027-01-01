@@ -1,9 +1,12 @@
 import { fmt } from '../utils/format';
 
-// Brandon's cycle: Small, Big, Small (repeating weekly)
+// Earner 1's cycle: Small, Big, Small (repeating weekly)
 const CYCLE = ['small', 'big', 'small'];
 
 export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, setMonths }) {
+  const earnerNames = paycheckConfig.earnerNames || ['Earner 1', 'Earner 2'];
+  const e1 = earnerNames[0];
+  const e2 = earnerNames[1];
   const bSmall = paycheckConfig.brandonSmall;
   const bBig = paycheckConfig.brandonBig;
   const chelsea = paycheckConfig.chelseaPay;
@@ -18,13 +21,13 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
     // Update matching paychecks in all months
     setMonths(months.map((m) => {
       let paychecks = m.paychecks.map((p) => {
-        if (key === 'brandonSmall' && p.person === 'Brandon' && p.type === 'small' && p.amount === prev) {
+        if (key === 'brandonSmall' && p.person === e1 && p.type === 'small' && p.amount === prev) {
           return { ...p, amount: n };
         }
-        if (key === 'brandonBig' && p.person === 'Brandon' && p.type === 'big' && p.amount === prev) {
+        if (key === 'brandonBig' && p.person === e1 && p.type === 'big' && p.amount === prev) {
           return { ...p, amount: n };
         }
-        if (key === 'chelseaPay' && p.person === 'Chelsea' && p.amount === prev) {
+        if (key === 'chelseaPay' && p.person === e2 && p.amount === prev) {
           return { ...p, amount: n };
         }
         if (key === 'truckAllowance' && p.hasTruck) {
@@ -32,14 +35,12 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
         }
         return p;
       });
-      // If changing truck allowance and no paycheck in this month has hasTruck,
-      // flag the first Brandon paycheck (assume truck was already included in amount,
-      // so adjust by the difference from old to new)
+      // flag the first earner1 paycheck for truck allowance
       if (key === 'truckAllowance' && !paychecks.some(p => p.hasTruck)) {
-        const firstBrandonIdx = paychecks.findIndex(p => p.person === 'Brandon');
-        if (firstBrandonIdx >= 0) {
+        const firstE1Idx = paychecks.findIndex(p => p.person === e1);
+        if (firstE1Idx >= 0) {
           paychecks = paychecks.map((pp, i) =>
-            i === firstBrandonIdx ? { ...pp, amount: pp.amount - (prev ?? 1400) + n, hasTruck: true } : pp
+            i === firstE1Idx ? { ...pp, amount: pp.amount - (prev ?? 1400) + n, hasTruck: true } : pp
           );
         }
       }
@@ -49,26 +50,23 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
 
   // Typical month scenarios
   const scenarios = [
-    { label: '4 Fri: S, B, S, S', brandon: [bSmall, bBig, bSmall, bSmall], chelsea: 2 },
-    { label: '4 Fri: S, S, B, S', brandon: [bSmall, bSmall, bBig, bSmall], chelsea: 2 },
-    { label: '4 Fri: B, S, S, B', brandon: [bBig, bSmall, bSmall, bBig], chelsea: 2 },
-    { label: '5 Fri: S, B, S, S, B', brandon: [bSmall, bBig, bSmall, bSmall, bBig], chelsea: 2 },
-    { label: '5 Fri: S, S, B, S, S', brandon: [bSmall, bSmall, bBig, bSmall, bSmall], chelsea: 2 },
-    { label: '5 Fri: B, S, S, B, S', brandon: [bBig, bSmall, bSmall, bBig, bSmall], chelsea: 2 },
+    { label: '4 Fri: S, B, S, S', e1Checks: [bSmall, bBig, bSmall, bSmall], e2Count: 2 },
+    { label: '4 Fri: S, S, B, S', e1Checks: [bSmall, bSmall, bBig, bSmall], e2Count: 2 },
+    { label: '4 Fri: B, S, S, B', e1Checks: [bBig, bSmall, bSmall, bBig], e2Count: 2 },
+    { label: '5 Fri: S, B, S, S, B', e1Checks: [bSmall, bBig, bSmall, bSmall, bBig], e2Count: 2 },
+    { label: '5 Fri: S, S, B, S, S', e1Checks: [bSmall, bSmall, bBig, bSmall, bSmall], e2Count: 2 },
+    { label: '5 Fri: B, S, S, B, S', e1Checks: [bBig, bSmall, bSmall, bBig, bSmall], e2Count: 2 },
   ];
 
-  // Actual annual from next 12 months of paycheck data
-  const monthNamesList = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  // Actual annual from next year of paycheck data
   const now = new Date();
-  const curMi = now.getMonth();
-  const curYr = now.getFullYear();
-  const snapshotYr = curYr + 1;
+  const snapshotYr = now.getFullYear() + 1;
   const fullYear = months.filter(m => m.year === snapshotYr);
-  const annualBrandon = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Brandon').reduce((s2, p) => s2 + p.amount, 0), 0);
-  const annualChelsea = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === 'Chelsea').reduce((s2, p) => s2 + p.amount, 0), 0);
-  const annualCombined = annualBrandon + annualChelsea;
-  const monthlyAvgBrandon = annualBrandon / 12;
-  const monthlyAvgChelsea = annualChelsea / 12;
+  const annualE1 = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === e1).reduce((s2, p) => s2 + p.amount, 0), 0);
+  const annualE2 = fullYear.reduce((s, m) => s + m.paychecks.filter(p => p.person === e2).reduce((s2, p) => s2 + p.amount, 0), 0);
+  const annualCombined = annualE1 + annualE2;
+  const monthlyAvgE1 = annualE1 / 12;
+  const monthlyAvgE2 = annualE2 / 12;
   const monthlyAvgCombined = annualCombined / 12;
 
   return (
@@ -82,7 +80,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
       <div className="grid-4 mb-4">
         <div className="card">
           <div className="section-heading">
-            <span style={{ color: 'var(--green)' }}>●</span> Brandon — Small Check
+            <span style={{ color: 'var(--green)' }}>●</span> {e1} — Small Check
           </div>
           <div className="stat-label mb-2">After-tax amount</div>
           <div className="flex items-center gap-2">
@@ -99,7 +97,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
 
         <div className="card">
           <div className="section-heading">
-            <span style={{ color: 'var(--green)' }}>●</span> Brandon — Big Check
+            <span style={{ color: 'var(--green)' }}>●</span> {e1} — Big Check
           </div>
           <div className="stat-label mb-2">After-tax amount</div>
           <div className="flex items-center gap-2">
@@ -114,9 +112,10 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
           <div className="text-xs text-muted mt-2">Every 3rd week</div>
         </div>
 
+        {e2 && (
         <div className="card">
           <div className="section-heading">
-            <span style={{ color: '#818cf8' }}>●</span> Chelsea — Biweekly
+            <span style={{ color: '#818cf8' }}>●</span> {e2} — Biweekly
           </div>
           <div className="stat-label mb-2">After-tax amount</div>
           <div className="flex items-center gap-2">
@@ -130,10 +129,11 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
           </div>
           <div className="text-xs text-muted mt-2">15th + last day of month</div>
         </div>
+        )}
 
         <div className="card">
           <div className="section-heading">
-            <span style={{ color: 'var(--green)' }}>●</span> Brandon — Truck Allowance
+            <span style={{ color: 'var(--green)' }}>●</span> {e1} — Truck Allowance
           </div>
           <div className="stat-label mb-2">After-tax amount (monthly)</div>
           <div className="flex items-center gap-2">
@@ -156,7 +156,7 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
 
       {/* Paycheck pattern visualization */}
       <div className="card mb-4">
-        <div className="section-heading">Brandon's 3-Week Pay Cycle</div>
+        <div className="section-heading">{e1}'s 3-Week Pay Cycle</div>
         <div className="flex gap-3 mb-4" style={{ flexWrap: 'wrap' }}>
           {CYCLE.map((type, i) => (
             <div
@@ -181,39 +181,45 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
               <div className="font-bold text-lg">{fmt(type === 'big' ? bBig : bSmall)}</div>
             </div>
           ))}
+          {e2 && (
           <div
             className="card-sm"
             style={{ minWidth: 120, borderColor: '#818cf8', textAlign: 'center', opacity: 0.7 }}
           >
-            <div className="text-xs text-muted mb-1">Chelsea (15th + last)</div>
+            <div className="text-xs text-muted mb-1">{e2} (15th + last)</div>
             <div className="badge mb-2" style={{ background: 'rgba(129,140,248,0.15)', color: '#818cf8' }}>
               semi
             </div>
             <div className="font-bold text-lg">{fmt(chelsea)}</div>
           </div>
+          )}
         </div>
 
         <div className="divider" />
 
         <div className="text-sm text-muted">
-          3-week Brandon total: <strong style={{ color: 'var(--text)' }}>{fmt(bSmall + bSmall + bBig)}</strong>
-          &nbsp;·&nbsp;
-          4-week Chelsea total: <strong style={{ color: 'var(--text)' }}>{fmt(chelsea * 2)}</strong>
+          3-week {e1} total: <strong style={{ color: 'var(--text)' }}>{fmt(bSmall + bSmall + bBig)}</strong>
+          {e2 && <>
+            &nbsp;·&nbsp;
+            4-week {e2} total: <strong style={{ color: 'var(--text)' }}>{fmt(chelsea * 2)}</strong>
+          </>}
         </div>
       </div>
 
       {/* Annual averages */}
       <div className="grid-4 mb-4">
         <div className="stat-card">
-          <div className="stat-label">Brandon Monthly Avg</div>
-          <div className="stat-value text-green">{fmt(monthlyAvgBrandon)}</div>
-          <div className="stat-sub">~{fmt(annualBrandon)}/yr</div>
+          <div className="stat-label">{e1} Monthly Avg</div>
+          <div className="stat-value text-green">{fmt(monthlyAvgE1)}</div>
+          <div className="stat-sub">~{fmt(annualE1)}/yr</div>
         </div>
+        {e2 && (
         <div className="stat-card">
-          <div className="stat-label">Chelsea Monthly Avg</div>
-          <div className="stat-value" style={{ color: '#818cf8' }}>{fmt(monthlyAvgChelsea)}</div>
-          <div className="stat-sub">~{fmt(annualChelsea)}/yr · 24 checks</div>
+          <div className="stat-label">{e2} Monthly Avg</div>
+          <div className="stat-value" style={{ color: '#818cf8' }}>{fmt(monthlyAvgE2)}</div>
+          <div className="stat-sub">~{fmt(annualE2)}/yr</div>
         </div>
+        )}
         <div className="stat-card">
           <div className="stat-label">Combined Monthly Avg</div>
           <div className="stat-value text-accent">{fmt(monthlyAvgCombined)}</div>
@@ -230,29 +236,29 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
       <div className="card mb-4">
         <div className="section-heading">Monthly Income Scenarios</div>
         <div className="text-sm text-muted mb-3">
-          Actual monthly income varies based on where in Brandon's 3-week cycle the month lands and how many Chelsea checks fall that month.
+          Actual monthly income varies based on where in {e1}'s 3-week cycle the month lands{e2 ? ` and how many ${e2} checks fall that month` : ''}.
         </div>
         <table>
           <thead>
             <tr>
               <th>Scenario</th>
-              <th className="text-right">Brandon</th>
-              <th className="text-right">Chelsea</th>
+              <th className="text-right">{e1}</th>
+              {e2 && <th className="text-right">{e2}</th>}
               <th className="text-right">After-Tax</th>
               <th className="text-right">Pre-Tax</th>
             </tr>
           </thead>
           <tbody>
             {scenarios.map((s, i) => {
-              const bTotal = s.brandon.reduce((sum, x) => sum + x, 0) + truck;
-              const cTotal = s.chelsea * chelsea;
-              const afterTax = bTotal + cTotal;
+              const e1Total = s.e1Checks.reduce((sum, x) => sum + x, 0) + truck;
+              const e2Total = s.e2Count * chelsea;
+              const afterTax = e1Total + e2Total;
               const preTax = afterTax / (1 - 0.2008);
               return (
                 <tr key={i}>
                   <td className="text-sm">{s.label}</td>
-                  <td className="text-right font-semibold text-green">{fmt(bTotal)}</td>
-                  <td className="text-right font-semibold" style={{ color: '#818cf8' }}>{fmt(cTotal)}</td>
+                  <td className="text-right font-semibold text-green">{fmt(e1Total)}</td>
+                  {e2 && <td className="text-right font-semibold" style={{ color: '#818cf8' }}>{fmt(e2Total)}</td>}
                   <td className="text-right font-bold">{fmt(afterTax)}</td>
                   <td className="text-right text-muted font-semibold">{fmt(preTax)}</td>
                 </tr>
@@ -264,16 +270,16 @@ export default function SalaryCalc({ paycheckConfig, setPaycheckConfig, months, 
 
       {/* Long-term projections */}
       <div className="card">
-        <div className="section-heading">🔮 Long-Term Projections</div>
+        <div className="section-heading">Long-Term Projections</div>
         <div className="grid-2">
           <div className="card-sm">
-            <div className="section-label">Phase 1 (Ages 39–44)</div>
+            <div className="section-label">Phase 1 (Ages 39-44)</div>
             <div className="font-bold mb-1">~$285,000 by age 44</div>
             <div className="text-sm text-muted">Saving ~$4k/month</div>
             <div className="text-xs text-muted mt-1">Compounding alone to 65 → ~$1.1M</div>
           </div>
           <div className="card-sm">
-            <div className="section-label">Phase 2 (Ages 44–65)</div>
+            <div className="section-label">Phase 2 (Ages 44-65)</div>
             <div className="font-bold mb-1">Adds ~$2.9M</div>
             <div className="text-sm text-muted">~$5,750/month for 21 years</div>
             <div className="text-xs text-muted mt-1">Total at 65: ~$4.0M</div>

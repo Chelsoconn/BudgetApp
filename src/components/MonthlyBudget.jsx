@@ -39,7 +39,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
   const [showArchived, setShowArchived] = useState(false);
   const [showAddPaycheck, setShowAddPaycheck] = useState(false);
   const [showAddAdj, setShowAddAdj] = useState(false);
-  const [newPaycheck, setNewPaycheck] = useState({ date: '', amount: '', person: 'Brandon', type: 'small' });
+  const [newPaycheck, setNewPaycheck] = useState(() => ({ date: '', amount: '', person: 'Earner 1', type: 'small' }));
   const [newAdj, setNewAdj] = useState({ label: '', amount: '' });
   const [showAddMonth, setShowAddMonth] = useState(false);
   const [newMonth, setNewMonth] = useState({ name: '', year: '2025' });
@@ -211,10 +211,14 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
     setMonths(prev => prev.map((m, i) => i === selectedIdx ? { ...m, ...updates } : m));
   };
 
-  const brandonChecks = month.paychecks.filter((p) => p.person === 'Brandon' || !p.person);
-  const chelseaChecks = month.paychecks.filter((p) => p.person === 'Chelsea');
-  const brandonIncome = brandonChecks.reduce((s, p) => s + p.amount, 0);
-  const chelseaIncome = chelseaChecks.reduce((s, p) => s + p.amount, 0);
+  // Derive earner names dynamically from config or paycheck data
+  const earnerNames = paycheckConfig?.earnerNames || [...new Set(month.paychecks.map(p => p.person).filter(Boolean))];
+  const earner1 = earnerNames[0] || 'Earner 1';
+  const earner2 = earnerNames[1];
+  const earner1Checks = month.paychecks.filter((p) => p.person === earner1 || !p.person);
+  const earner2Checks = earner2 ? month.paychecks.filter((p) => p.person === earner2) : [];
+  const earner1Income = earner1Checks.reduce((s, p) => s + p.amount, 0);
+  const earner2Income = earner2Checks.reduce((s, p) => s + p.amount, 0);
 
   // Use shared computation for everything financial
   const carryover = computeCarryover(months, bills, selectedIdx);
@@ -257,7 +261,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
     let firstBrandonNextMonth = 0;
     if (nextMonth) {
       const brandonNext = nextMonth.paychecks
-        .filter(p => p.person === 'Brandon' || !p.person)
+        .filter(p => p.person === earner1 || !p.person)
         .sort((a, b) => a.date.localeCompare(b.date));
       if (brandonNext.length > 0) firstBrandonNextMonth = brandonNext[0].amount;
     }
@@ -305,7 +309,7 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
     if (!newPaycheck.amount) return;
     const p = { date: newPaycheck.date, amount: parseFloat(newPaycheck.amount), person: newPaycheck.person, type: newPaycheck.type };
     updateMonth({ paychecks: [...month.paychecks, p] });
-    setNewPaycheck({ date: '', amount: '', person: 'Brandon', type: 'small' });
+    setNewPaycheck({ date: '', amount: '', person: earner1, type: 'small' });
     setShowAddPaycheck(false);
   };
 
@@ -347,17 +351,17 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
   // Quick-add a standard paycheck using shared config
   const quickAdd = (person, type) => {
-    const amount = person === 'Chelsea' ? paycheckConfig.chelseaPay : type === 'big' ? paycheckConfig.brandonBig : paycheckConfig.brandonSmall;
+    const amount = person === earner2 ? paycheckConfig.chelseaPay : type === 'big' ? paycheckConfig.brandonBig : paycheckConfig.brandonSmall;
     updateMonth({ paychecks: [...month.paychecks, { date: '', amount, person, type }] });
   };
 
   const typeLabel = (p) => {
-    if (p.person === 'Chelsea') return 'semi-monthly';
+    if (earner2 && p.person === earner2) return 'semi-monthly';
     return p.type === 'big' ? 'big' : 'small';
   };
 
   const typeColor = (p) => {
-    if (p.person === 'Chelsea') return '#818cf8';
+    if (earner2 && p.person === earner2) return '#818cf8';
     return p.type === 'big' ? 'var(--green)' : 'var(--text-muted)';
   };
 
@@ -558,21 +562,21 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
       )}
 
       <div className="grid-2 mb-4">
-        {/* Brandon's paychecks */}
+        {/* Earner 1's paychecks */}
         <div className="card">
           <div className="flex justify-between items-center mb-3">
             <div className="section-heading" style={{ margin: 0 }}>
-              <span style={{ color: 'var(--green)' }}>●</span> Brandon
+              <span style={{ color: 'var(--green)' }}>●</span> {earner1}
             </div>
             <div className="flex gap-2">
-              <button className="btn-ghost btn-sm" onClick={() => quickAdd('Brandon', 'small')}>+S</button>
-              <button className="btn-ghost btn-sm" onClick={() => quickAdd('Brandon', 'big')}>+B</button>
+              <button className="btn-ghost btn-sm" onClick={() => quickAdd(earner1, 'small')}>+S</button>
+              <button className="btn-ghost btn-sm" onClick={() => quickAdd(earner1, 'big')}>+B</button>
             </div>
           </div>
 
-          {brandonChecks.length === 0 && <p className="text-muted text-sm">No paychecks yet</p>}
+          {earner1Checks.length === 0 && <p className="text-muted text-sm">No paychecks yet</p>}
 
-          {brandonChecks.map((p, i) => {
+          {earner1Checks.map((p, i) => {
             const globalIdx = month.paychecks.indexOf(p);
             return (
               <div key={i} className="paycheck-item">
@@ -628,23 +632,24 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
           <div className="divider" />
           <div className="flex justify-between font-bold text-sm">
-            <span>Brandon total</span>
-            <span className="text-green">{fmt(brandonIncome)}</span>
+            <span>{earner1} total</span>
+            <span className="text-green">{fmt(earner1Income)}</span>
           </div>
         </div>
 
-        {/* Chelsea's paychecks */}
+        {/* Earner 2's paychecks */}
+        {earner2 && (
         <div className="card">
           <div className="flex justify-between items-center mb-3">
             <div className="section-heading" style={{ margin: 0 }}>
-              <span style={{ color: '#818cf8' }}>●</span> Chelsea
+              <span style={{ color: '#818cf8' }}>●</span> {earner2}
             </div>
-            <button className="btn-ghost btn-sm" onClick={() => quickAdd('Chelsea', 'regular')}>+Check</button>
+            <button className="btn-ghost btn-sm" onClick={() => quickAdd(earner2, 'regular')}>+Check</button>
           </div>
 
-          {chelseaChecks.length === 0 && <p className="text-muted text-sm">No paychecks yet</p>}
+          {earner2Checks.length === 0 && <p className="text-muted text-sm">No paychecks yet</p>}
 
-          {chelseaChecks.map((p, i) => {
+          {earner2Checks.map((p, i) => {
             const globalIdx = month.paychecks.indexOf(p);
             return (
               <div key={i} className="paycheck-item">
@@ -675,10 +680,11 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
 
           <div className="divider" />
           <div className="flex justify-between font-bold text-sm">
-            <span>Chelsea total</span>
-            <span style={{ color: '#818cf8' }}>{fmt(chelseaIncome)}</span>
+            <span>{earner2} total</span>
+            <span style={{ color: '#818cf8' }}>{fmt(earner2Income)}</span>
           </div>
         </div>
+        )}
       </div>
 
       {/* Custom paycheck modal trigger */}
@@ -695,14 +701,13 @@ export default function MonthlyBudget({ bills, months, setMonths, paycheckConfig
             <div className="form-field" style={{ margin: 0 }}>
               <label className="form-label">Person</label>
               <select value={newPaycheck.person} onChange={(e) => setNewPaycheck({ ...newPaycheck, person: e.target.value })}>
-                <option value="Brandon">Brandon</option>
-                <option value="Chelsea">Chelsea</option>
+                {earnerNames.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
             <div className="form-field" style={{ margin: 0 }}>
               <label className="form-label">Type</label>
               <select value={newPaycheck.type} onChange={(e) => setNewPaycheck({ ...newPaycheck, type: e.target.value })}>
-                {newPaycheck.person === 'Brandon'
+                {newPaycheck.person === earner1
                   ? <><option value="small">Small</option><option value="big">Big</option></>
                   : <option value="regular">Regular</option>}
               </select>

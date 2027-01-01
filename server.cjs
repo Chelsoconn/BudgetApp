@@ -3,6 +3,7 @@ const session = require('express-session');
 const pgSession = require('connect-pg-simple')(session);
 const crypto = require('crypto');
 const path = require('path');
+const bcrypt = require('bcryptjs');
 const { PlaidClient, PlaidEnvironment } = require('plaid');
 const { pool, initDb, loaders, savers, pushHistory, undo, redo, getHistoryCounts } = require('./db.cjs');
 
@@ -38,15 +39,32 @@ app.use(session({
 }));
 
 // Auth endpoints (before auth middleware)
-app.post('/api/login', (req, res) => {
-  const { password } = req.body;
-  const appPassword = process.env.APP_PASSWORD;
-  if (!appPassword) return res.status(500).json({ error: 'APP_PASSWORD not configured' });
-  if (password === appPassword) {
+app.post('/api/login', async (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password) return res.status(400).json({ error: 'Username and password required' });
+  try {
+    const { rows } = await pool.query('SELECT * FROM users WHERE username = $1', [username.toLowerCase().trim()]);
+    if (rows.length === 0) return res.status(401).json({ error: 'Invalid username or password' });
+    const user = rows[0];
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) return res.status(401).json({ error: 'Invalid username or password' });
     req.session.authenticated = true;
-    return res.json({ ok: true });
+    req.session.userId = user.id;
+    req.session.isAdmin = user.is_admin;
+    res.json({
+      ok: true,
+      user: {
+        id: user.id,
+        username: user.username,
+        displayName: user.display_name,
+        isAdmin: user.is_admin,
+        onboardingComplete: user.onboarding_complete,
+      },
+    });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Login failed' });
   }
-  res.status(401).json({ error: 'Wrong password' });
 });
 
 app.post('/api/logout', (req, res) => {
@@ -54,13 +72,35 @@ app.post('/api/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/auth-check', (req, res) => {
-  res.json({ authenticated: !!req.session.authenticated });
+app.get('/api/auth-check', async (req, res) => {
+  if (!req.session.authenticated || !req.session.userId) {
+    return res.json({ authenticated: false });
+  }
+  try {
+    const { rows } = await pool.query('SELECT id, username, display_name, is_admin, onboarding_complete FROM users WHERE id = $1', [req.session.userId]);
+    if (rows.length === 0) return res.json({ authenticated: false });
+    const user = rows[0];
+    res.json({
+      authenticated: true,
+      user: {
+        id: user.id,
+        username: user.username,
+        displayName: user.display_name,
+        isAdmin: user.is_admin,
+        onboardingComplete: user.onboarding_complete,
+      },
+    });
+  } catch (err) {
+    res.json({ authenticated: false });
+  }
 });
 
 // Auth middleware — protect all other /api routes
 app.use('/api', (req, res, next) => {
-  if (req.session.authenticated) return next();
+  if (req.session.authenticated && req.session.userId) {
+    req.userId = req.session.userId;
+    return next();
+  }
   res.status(401).json({ error: 'Not authenticated' });
 });
 
@@ -74,14 +114,75 @@ app.use(express.static(path.join(__dirname, 'dist'), {
   },
 }));
 
+// ── Admin endpoints ──
+
+app.post('/api/admin/invite', async (req, res) => {
+  if (!req.session.isAdmin) return res.status(403).json({ error: 'Admin only' });
+  const { username, displayName, password } = req.body;
+  if (!username || !displayName || !password) return res.status(400).json({ error: 'Username, display name, and password required' });
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const { rows } = await pool.query(
+      'INSERT INTO users (username, password_hash, display_name, is_admin, onboarding_complete) VALUES ($1, $2, $3, false, false) RETURNING id, username, display_name',
+      [username.toLowerCase().trim(), hash, displayName.trim()]
+    );
+    res.json({ ok: true, user: rows[0] });
+  } catch (err) {
+    if (err.code === '23505') return res.status(400).json({ error: 'Username already taken' });
+    console.error('Invite error:', err);
+    res.status(500).json({ error: 'Failed to create user' });
+  }
+});
+
+app.get('/api/admin/users', async (req, res) => {
+  if (!req.session.isAdmin) return res.status(403).json({ error: 'Admin only' });
+  try {
+    const { rows } = await pool.query('SELECT id, username, display_name, is_admin, onboarding_complete, created_at FROM users ORDER BY id');
+    res.json(rows.map(u => ({
+      id: u.id,
+      username: u.username,
+      displayName: u.display_name,
+      isAdmin: u.is_admin,
+      onboardingComplete: u.onboarding_complete,
+      createdAt: u.created_at,
+    })));
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to list users' });
+  }
+});
+
+app.delete('/api/admin/users/:id', async (req, res) => {
+  if (!req.session.isAdmin) return res.status(403).json({ error: 'Admin only' });
+  const targetId = parseInt(req.params.id);
+  if (targetId === req.userId) return res.status(400).json({ error: 'Cannot delete yourself' });
+  try {
+    await pool.query('DELETE FROM users WHERE id = $1', [targetId]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Delete user error:', err);
+    res.status(500).json({ error: 'Failed to delete user' });
+  }
+});
+
+// ── Onboarding endpoint ──
+app.post('/api/onboarding/complete', async (req, res) => {
+  try {
+    await pool.query('UPDATE users SET onboarding_complete = true WHERE id = $1', [req.userId]);
+    req.session.onboardingComplete = true;
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to complete onboarding' });
+  }
+});
+
 // ── Plaid endpoints ──
 
 // Create a link token for Plaid Link
 app.post('/api/plaid/create-link-token', async (req, res) => {
   try {
     const response = await plaidClient.link.createToken({
-      user: { client_user_id: 'oconnor-family' },
-      client_name: 'OConnor Budget Tracker',
+      user: { client_user_id: `user-${req.userId}` },
+      client_name: 'Budget Tracker',
       products: ['transactions'],
       country_codes: ['US'],
       language: 'en',
@@ -117,9 +218,9 @@ app.post('/api/plaid/exchange-token', async (req, res) => {
 
     // Save item
     await pool.query(
-      `INSERT INTO plaid_items (item_id, access_token, institution_name) VALUES ($1, $2, $3)
+      `INSERT INTO plaid_items (item_id, access_token, institution_name, user_id) VALUES ($1, $2, $3, $4)
        ON CONFLICT (item_id) DO UPDATE SET access_token = $2, institution_name = $3`,
-      [item_id, access_token, institutionName]
+      [item_id, access_token, institutionName, req.userId]
     );
 
     // Fetch and save accounts
@@ -141,13 +242,15 @@ app.post('/api/plaid/exchange-token', async (req, res) => {
   }
 });
 
-// Get all linked accounts
+// Get all linked accounts (scoped to user)
 app.get('/api/plaid/accounts', async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT a.*, i.institution_name FROM plaid_accounts a
        JOIN plaid_items i ON i.item_id = a.item_id
-       ORDER BY i.institution_name, a.name`
+       WHERE i.user_id = $1
+       ORDER BY i.institution_name, a.name`,
+      [req.userId]
     );
     res.json(rows.map(r => ({
       accountId: r.account_id,
@@ -171,7 +274,7 @@ app.get('/api/plaid/accounts', async (req, res) => {
 // Sync transactions (pull latest from Plaid)
 app.post('/api/plaid/sync-transactions', async (req, res) => {
   try {
-    const { rows: items } = await pool.query('SELECT item_id, access_token FROM plaid_items');
+    const { rows: items } = await pool.query('SELECT item_id, access_token FROM plaid_items WHERE user_id = $1', [req.userId]);
     let totalCount = 0;
 
     const now = new Date();
@@ -229,9 +332,9 @@ app.get('/api/plaid/transactions', async (req, res) => {
        FROM plaid_transactions t
        JOIN plaid_accounts a ON a.account_id = t.account_id
        JOIN plaid_items i ON i.item_id = a.item_id
-       WHERE t.date >= $1
+       WHERE i.user_id = $1 AND t.date >= $2
        ORDER BY t.date DESC, t.id DESC`,
-      [cutoff.toISOString().split('T')[0]]
+      [req.userId, cutoff.toISOString().split('T')[0]]
     );
     res.json(rows.map(r => ({
       id: r.transaction_id,
@@ -256,7 +359,9 @@ app.get('/api/plaid/balances', async (req, res) => {
   try {
     const { rows: accounts } = await pool.query(
       `SELECT a.*, i.institution_name FROM plaid_accounts a
-       JOIN plaid_items i ON i.item_id = a.item_id`
+       JOIN plaid_items i ON i.item_id = a.item_id
+       WHERE i.user_id = $1`,
+      [req.userId]
     );
 
     let bankBalance = null;
@@ -306,10 +411,12 @@ app.get('/api/plaid/detected-paychecks', async (req, res) => {
        FROM plaid_transactions t
        JOIN plaid_accounts a ON a.account_id = t.account_id
        JOIN plaid_items i ON i.item_id = a.item_id
-       WHERE LOWER(i.institution_name) LIKE '%navy federal%'
+       WHERE i.user_id = $1
+         AND LOWER(i.institution_name) LIKE '%navy federal%'
          AND t.amount < 0
          AND t.pending = false
-       ORDER BY t.date DESC`
+       ORDER BY t.date DESC`,
+      [req.userId]
     );
 
     const paychecks = [];
@@ -355,13 +462,15 @@ app.get('/api/plaid/detected-bills', async (req, res) => {
        FROM plaid_transactions t
        JOIN plaid_accounts a ON a.account_id = t.account_id
        JOIN plaid_items i ON i.item_id = a.item_id
-       WHERE t.amount > 0
+       WHERE i.user_id = $1
+         AND t.amount > 0
          AND t.pending = false
-       ORDER BY t.date DESC`
+       ORDER BY t.date DESC`,
+      [req.userId]
     );
 
     // Load bills to match against
-    const bills = await loaders.budget_bills();
+    const bills = await loaders.budget_bills(req.userId);
 
     // Define keyword → bill name mappings
     const billMatchers = [
@@ -426,11 +535,11 @@ app.get('/api/plaid/detected-bills', async (req, res) => {
 // Remove a linked institution
 app.delete('/api/plaid/items/:itemId', async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT access_token FROM plaid_items WHERE item_id = $1', [req.params.itemId]);
+    const { rows } = await pool.query('SELECT access_token FROM plaid_items WHERE item_id = $1 AND user_id = $2', [req.params.itemId, req.userId]);
     if (rows.length > 0) {
       try { await plaidClient.item.remove({ access_token: rows[0].access_token }); } catch (e) { /* ok if already removed */ }
     }
-    await pool.query('DELETE FROM plaid_items WHERE item_id = $1', [req.params.itemId]);
+    await pool.query('DELETE FROM plaid_items WHERE item_id = $1 AND user_id = $2', [req.params.itemId, req.userId]);
     res.json({ ok: true });
   } catch (err) {
     console.error('Plaid delete error:', err);
@@ -446,7 +555,7 @@ app.get('/api/data/:key', async (req, res) => {
   const key = req.params.key;
   try {
     if (loaders[key]) {
-      const data = await loaders[key]();
+      const data = await loaders[key](req.userId);
       return res.json(data);
     }
     // Fallback to budget_data for playgrounds etc.
@@ -462,7 +571,7 @@ app.get('/api/data/:key', async (req, res) => {
 // POST /api/snapshot/:key — explicitly save a snapshot before making changes
 app.post('/api/snapshot/:key', async (req, res) => {
   try {
-    await pushHistory(req.params.key);
+    await pushHistory(req.params.key, req.userId);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: 'Snapshot failed' });
@@ -473,7 +582,7 @@ app.post('/api/snapshot/:key', async (req, res) => {
 app.post('/api/snapshot-all', async (req, res) => {
   try {
     const keys = ['budget_bills', 'budget_debts', 'budget_months', 'budget_paycheck_config'];
-    for (const key of keys) await pushHistory(key);
+    for (const key of keys) await pushHistory(key, req.userId);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: 'Snapshot failed' });
@@ -485,7 +594,7 @@ const upsertData = async (req, res) => {
   const key = req.params.key;
   try {
     if (savers[key]) {
-      await savers[key](req.body);
+      await savers[key](req.body, req.userId);
       return res.json({ ok: true });
     }
     await pool.query(
@@ -506,7 +615,7 @@ app.post('/api/data/:key', upsertData);
 // Undo/Redo endpoints
 app.post('/api/undo/:key', async (req, res) => {
   try {
-    const snapshot = await undo(req.params.key);
+    const snapshot = await undo(req.params.key, req.userId);
     if (snapshot === null) return res.status(404).json({ error: 'Nothing to undo' });
     res.json({ data: snapshot });
   } catch (err) {
@@ -517,7 +626,7 @@ app.post('/api/undo/:key', async (req, res) => {
 
 app.post('/api/redo/:key', async (req, res) => {
   try {
-    const snapshot = await redo(req.params.key);
+    const snapshot = await redo(req.params.key, req.userId);
     if (snapshot === null) return res.status(404).json({ error: 'Nothing to redo' });
     res.json({ data: snapshot });
   } catch (err) {
@@ -528,7 +637,7 @@ app.post('/api/redo/:key', async (req, res) => {
 
 app.get('/api/history/:key', async (req, res) => {
   try {
-    const counts = await getHistoryCounts(req.params.key);
+    const counts = await getHistoryCounts(req.params.key, req.userId);
     res.json(counts);
   } catch (err) {
     res.status(500).json({ error: 'History check failed' });
@@ -538,8 +647,8 @@ app.get('/api/history/:key', async (req, res) => {
 // Summary: total undo/redo across all keys
 app.get('/api/history-summary', async (req, res) => {
   try {
-    const { rows: [u] } = await pool.query("SELECT COUNT(*) as c FROM history WHERE type = 'undo'");
-    const { rows: [r] } = await pool.query("SELECT COUNT(*) as c FROM history WHERE type = 'redo'");
+    const { rows: [u] } = await pool.query("SELECT COUNT(*) as c FROM history WHERE user_id = $1 AND type = 'undo'", [req.userId]);
+    const { rows: [r] } = await pool.query("SELECT COUNT(*) as c FROM history WHERE user_id = $1 AND type = 'redo'", [req.userId]);
     res.json({ undoCount: parseInt(u.c), redoCount: parseInt(r.c) });
   } catch (err) {
     res.status(500).json({ error: 'History check failed' });
@@ -549,7 +658,7 @@ app.get('/api/history-summary', async (req, res) => {
 // Undo the most recent change — restores all keys snapshotted within 2s of each other
 app.post('/api/undo-latest', async (req, res) => {
   try {
-    const { rows } = await pool.query("SELECT id, data_key, created_at FROM history WHERE type = 'undo' ORDER BY id DESC LIMIT 1");
+    const { rows } = await pool.query("SELECT id, data_key, created_at FROM history WHERE user_id = $1 AND type = 'undo' ORDER BY id DESC LIMIT 1", [req.userId]);
     if (rows.length === 0) return res.status(404).json({ error: 'Nothing to undo' });
 
     const latest = rows[0];
@@ -557,13 +666,13 @@ app.post('/api/undo-latest', async (req, res) => {
 
     // Find all keys snapshotted around the same time
     const { rows: group } = await pool.query(
-      "SELECT DISTINCT data_key FROM history WHERE type = 'undo' AND created_at >= $1 ORDER BY data_key",
-      [cutoff]
+      "SELECT DISTINCT data_key FROM history WHERE user_id = $1 AND type = 'undo' AND created_at >= $2 ORDER BY data_key",
+      [req.userId, cutoff]
     );
 
     const restored = {};
     for (const row of group) {
-      const snapshot = await undo(row.data_key);
+      const snapshot = await undo(row.data_key, req.userId);
       if (snapshot !== null) restored[row.data_key] = snapshot;
     }
 
@@ -578,20 +687,20 @@ app.post('/api/undo-latest', async (req, res) => {
 // Redo the most recent undone change — restores all keys
 app.post('/api/redo-latest', async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT id, data_key, created_at FROM redo_history ORDER BY id DESC LIMIT 1');
+    const { rows } = await pool.query("SELECT id, data_key, created_at FROM history WHERE user_id = $1 AND type = 'redo' ORDER BY id DESC LIMIT 1", [req.userId]);
     if (rows.length === 0) return res.status(404).json({ error: 'Nothing to redo' });
 
     const latest = rows[0];
     const cutoff = new Date(new Date(latest.created_at).getTime() - 2000);
 
     const { rows: group } = await pool.query(
-      'SELECT DISTINCT data_key FROM redo_history WHERE created_at >= $1 ORDER BY data_key',
-      [cutoff]
+      "SELECT DISTINCT data_key FROM history WHERE user_id = $1 AND type = 'redo' AND created_at >= $2 ORDER BY data_key",
+      [req.userId, cutoff]
     );
 
     const restored = {};
     for (const row of group) {
-      const snapshot = await redo(row.data_key);
+      const snapshot = await redo(row.data_key, req.userId);
       if (snapshot !== null) restored[row.data_key] = snapshot;
     }
 
@@ -627,7 +736,7 @@ const chatTools = [
     type: 'function',
     function: {
       name: 'get_paycheck_config',
-      description: "Get paycheck configuration: Brandon's small/big pay amounts and Chelsea's semi-monthly pay.",
+      description: "Get paycheck configuration: pay amounts per earner.",
       parameters: { type: 'object', properties: {}, required: [] },
     },
   },
@@ -666,28 +775,28 @@ const chatTools = [
     type: 'function',
     function: {
       name: 'get_schedule',
-      description: "Get family schedule info: Brandon's work rotation status, Chelsea's holidays, kids' school days off and early release days (Lake Travis ISD 2025-2027).",
+      description: "Get family schedule info: work rotation, holidays, school days off.",
       parameters: { type: 'object', properties: {}, required: [] },
     },
   },
 ];
 
 // Tool handlers — each returns a string for the model
-async function handleTool(name, args, scenarioData) {
+async function handleTool(name, args, scenarioData, userId) {
   const fmt = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
 
   // If scenarioData is provided, use it instead of DB (for playground what-if)
   if (scenarioData) return handleScenarioTool(name, args, scenarioData, fmt);
 
   if (name === 'get_bills') {
-    const bills = await loaders.budget_bills();
+    const bills = await loaders.budget_bills(userId);
     const total = bills.reduce((s, b) => s + b.amount, 0);
     return `Monthly Bills (${fmt(total)}/mo total, ${bills.length} bills):\n` +
       bills.map(b => `  ${b.name}: ${fmt(b.amount)}/mo (${b.category})`).join('\n');
   }
 
   if (name === 'get_debts') {
-    const debts = await loaders.budget_debts();
+    const debts = await loaders.budget_debts(userId);
     const all = Object.values(debts).flat();
     const total = all.reduce((s, d) => s + d.amount, 0);
     const lines = [
@@ -700,13 +809,13 @@ async function handleTool(name, args, scenarioData) {
   }
 
   if (name === 'get_paycheck_config') {
-    const pc = await loaders.budget_paycheck_config();
+    const pc = await loaders.budget_paycheck_config(userId);
     return `Paycheck Config:\n  Brandon small (weekly): ${fmt(pc.brandonSmall)}\n  Brandon big (every 3rd week): ${fmt(pc.brandonBig)}\n  Chelsea (15th + last day): ${fmt(pc.chelseaPay)}`;
   }
 
   if (name === 'get_month') {
-    const months = await loaders.budget_months();
-    const bills = await loaders.budget_bills();
+    const months = await loaders.budget_months(userId);
+    const bills = await loaders.budget_bills(userId);
     const idx = months.findIndex(m => m.name === args.month && m.year === args.year);
     if (idx < 0) return `No data found for ${args.month} ${args.year}. Available months: ${months.map(m => `${m.name} ${m.year}`).join(', ')}`;
     const m = months[idx];
@@ -735,8 +844,8 @@ async function handleTool(name, args, scenarioData) {
   }
 
   if (name === 'get_monthly_summary') {
-    const months = await loaders.budget_months();
-    const bills = await loaders.budget_bills();
+    const months = await loaders.budget_months(userId);
+    const bills = await loaders.budget_bills(userId);
     let carryover = 0;
     const lines = months.map(m => {
       const c = computeMonth(m, bills, carryover);
@@ -751,7 +860,7 @@ async function handleTool(name, args, scenarioData) {
   }
 
   if (name === 'get_business_expenses') {
-    const biz = await loaders.biz_expenses();
+    const biz = await loaders.biz_expenses(userId);
     const items = biz.items || [];
     if (items.length === 0) return 'No business expenses recorded.';
     const total = items.reduce((s, i) => s + i.amount, 0);
@@ -861,7 +970,7 @@ app.post('/api/chat', async (req, res) => {
   const today = new Date();
   const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-  const systemPrompt = `You are a smart, helpful financial advisor and family assistant for the O'Connor household budget app. Today is ${dateStr}.
+  const systemPrompt = `You are a smart, helpful financial advisor and family assistant for a household budget app. Today is ${dateStr}.
 
 You have tools to look up budget data on demand. Use them to answer questions — don't guess at numbers.
 ${scenarioData ? '\nIMPORTANT: This is a WHAT-IF SCENARIO. Data from tools reflects the scenario, not the real budget. Analyze based on scenario numbers only.' : ''}
@@ -917,7 +1026,7 @@ Start by calling the tools you need, then answer.`;
       const toolResults = await Promise.all(
         choice.message.tool_calls.map(async (tc) => {
           const args = JSON.parse(tc.function.arguments || '{}');
-          const result = await handleTool(tc.function.name, args, scenarioData || null);
+          const result = await handleTool(tc.function.name, args, scenarioData || null, req.userId);
           return { role: 'tool', tool_call_id: tc.id, content: result };
         })
       );

@@ -3,7 +3,7 @@ import { fmt } from '../utils/format';
 import { computeAllMonths, computeMonthFinancials, computeCarryover } from '../utils/computeMonth';
 import { getBudgetNow } from '../utils/budgetDate';
 
-export default function Dashboard({ bills, debts, months, dashNote, setDashNote }) {
+export default function Dashboard({ bills, debts, months, dashNote, setDashNote, paycheckConfig }) {
   const [editingNote, setEditingNote] = useState(false);
   const [noteInput, setNoteInput] = useState(dashNote || '');
 
@@ -11,6 +11,9 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
   useEffect(() => {
     if (dashNote && !editingNote) setNoteInput(dashNote);
   }, [dashNote]);
+  const earnerNames = paycheckConfig?.earnerNames || ['Brandon', 'Chelsea'];
+  const e1 = earnerNames[0];
+  const e2 = earnerNames[1];
   const totalBills = bills.reduce((s, b) => s + b.amount, 0);
 
   const allMonths = useMemo(() => computeAllMonths(months, bills), [months, bills]);
@@ -23,6 +26,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
   const curMonthName = monthNames[budgetNow.month];
   const curYear = budgetNow.year;
   const curIdx = months.findIndex((m) => m.year === curYear && m.name === curMonthName);
+  if (!months.length) return <div style={{ padding: '2rem', color: 'var(--text-muted)' }}>No month data yet. Add months to get started.</div>;
   const currentMonth = months[curIdx >= 0 ? curIdx : 0];
   const currentCarryover = computeCarryover(months, bills, curIdx >= 0 ? curIdx : 0);
   const currentFin = computeMonthFinancials(currentMonth, bills, currentCarryover);
@@ -288,7 +292,7 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
               <div className="stat-card" style={{ borderColor: grossTotal >= neededGross ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
                 <div className="stat-label">Gross Income (Actual)</div>
                 <div className={`stat-value ${grossTotal >= neededGross ? 'text-green' : 'text-red'}`} style={{ fontSize: 20 }}>{fmt(grossTotal)}</div>
-                <div className="stat-sub">Brandon $225k + Chelsea $145k</div>
+                <div className="stat-sub">{e1}{e2 ? ` + ${e2}` : ''} gross income</div>
               </div>
             </div>
 
@@ -332,8 +336,8 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
                         return months.find(m => m.name === monthNamesList[mi] && m.year === yr);
                       }).filter(Boolean);
                       return next12.map((m, i) => {
-                        const bTotal = m.paychecks.filter(p => p.person === 'Brandon').reduce((s, p) => s + p.amount, 0);
-                        const cTotal = m.paychecks.filter(p => p.person === 'Chelsea').reduce((s, p) => s + p.amount, 0);
+                        const bTotal = m.paychecks.filter(p => p.person === e1).reduce((s, p) => s + p.amount, 0);
+                        const cTotal = e2 ? m.paychecks.filter(p => p.person === e2).reduce((s, p) => s + p.amount, 0) : 0;
                         const afterTax = bTotal + cTotal;
                         const bGross = bTotal / (1 - bRate);
                         const cGross = cTotal / (1 - cRate);
