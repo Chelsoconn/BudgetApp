@@ -127,10 +127,8 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       </div>
       <div className="grid-3 mb-4">
         {[[thisYear, endOfThisYear], [nextYear, endOfNextYear], [yearAfter, endOfYearAfter]].map(([yr, endVal]) => {
-          // Remaining months: if current year, months left including current; if future year, 12
-          const monthsLeft = yr === curYear
-            ? Math.max(1, 12 - budgetNow.month)
-            : 12;
+          // Total months from now until end of that year
+          const monthsLeft = Math.max(1, (yr - curYear) * 12 + (12 - budgetNow.month));
           const avg = endVal / monthsLeft;
           return (
             <div key={yr} className="stat-card">
