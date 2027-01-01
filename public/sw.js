@@ -1,16 +1,23 @@
-const CACHE_NAME = 'bc-tracker-v1';
+const CACHE_NAME = 'bc-tracker-v2';
 
 self.addEventListener('install', (e) => {
-  self.skipWaiting();
+  // Clear old caches and take over immediately
+  e.waitUntil(
+    caches.keys().then(names => Promise.all(
+      names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))
+    )).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(clients.claim());
 });
 
-// Network-first strategy: always try network, fall back to cache
+// Network-first: always try network, only fall back to cache when offline
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Don't cache API calls
+  if (e.request.url.includes('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((response) => {
