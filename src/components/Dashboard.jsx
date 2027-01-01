@@ -108,23 +108,23 @@ export default function Dashboard({ bills, debts, months, dashNote, setDashNote 
       )}
 
       {/* Top stats */}
+      {(() => {
+        // Blended tax rate: Brandon 18.68% on $225k, Chelsea 22.39% on $145k
+        const blended = (225000 * 0.1868 + 145000 * 0.2239) / 370000;
+        const pretax = (val) => val / (1 - blended);
+        return (
       <div className="grid-3 mb-4">
-        <div className="stat-card" style={{ borderColor: endOfThisYear >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
-          <div className="stat-label">End of {thisYear}</div>
-          <div className={`stat-value ${endOfThisYear >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfThisYear)}</div>
-          <div className="stat-sub">December {thisYear} final</div>
-        </div>
-        <div className="stat-card" style={{ borderColor: endOfNextYear >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
-          <div className="stat-label">End of {nextYear}</div>
-          <div className={`stat-value ${endOfNextYear >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfNextYear)}</div>
-          <div className="stat-sub">December {nextYear} final</div>
-        </div>
-        <div className="stat-card" style={{ borderColor: endOfYearAfter >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
-          <div className="stat-label">End of {yearAfter}</div>
-          <div className={`stat-value ${endOfYearAfter >= 0 ? 'text-green' : 'text-red'}`}>{fmt(endOfYearAfter)}</div>
-          <div className="stat-sub">December {yearAfter} final</div>
-        </div>
+        {[[thisYear, endOfThisYear], [nextYear, endOfNextYear], [yearAfter, endOfYearAfter]].map(([yr, val]) => (
+          <div key={yr} className="stat-card" style={{ borderColor: val >= 0 ? 'var(--green)' : 'var(--red)', borderWidth: 1 }}>
+            <div className="stat-label">End of {yr}</div>
+            <div className={`stat-value ${val >= 0 ? 'text-green' : 'text-red'}`}>{fmt(val)}</div>
+            <div className="stat-sub">December {yr} final</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Pretax: {fmt(pretax(val))}</div>
+          </div>
+        ))}
       </div>
+        );
+      })()}
       <div className="grid-3 mb-4">
         {[[thisYear, endOfThisYear], [nextYear, endOfNextYear], [yearAfter, endOfYearAfter]].map(([yr, endVal]) => {
           // Total months from now until end of that year (daily precision, min 1)
